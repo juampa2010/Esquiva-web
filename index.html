@@ -455,6 +455,8 @@ let newRecord = false, askedName = false, savedResult = false, highlightRank = -
 // mejoras del taller en partida y desglose de puntos al acabar un nivel
 let hitsTaken = 0, maxLives = 5, volley = 0, regenT = 0, absorbT = 0, absorbReady = false, dashCd = 0, lastTapT = -9, lastDx = 0, lastDy = -1;
 let missileT = 0, droneX = 0, droneY = 0, droneT = 0, bombCd = 0, endBase = 0, endSpeedBonus = 0, endCleanBonus = 0, endTime = 0;
+// partida del modo libre guardada al ir al menú desde la pausa
+let freeSnap = null, freeAsk = false;
 let helpScroll = 0, helpMax = 0, helpLastY = 0, helpDownY = 0;
 let recMode = 0, recScroll = 0, recMaxScroll = 0, recLastY = 0;
 let diff = 3, aDiff = P.expertUnlocked() ? Math.max(0, Math.min(1, store.get('amode', 0))) : 0, recTab = 0, upCat = 1, shipType = 0, uploadMsg = '', uploadColor = C_WHITE;
@@ -518,7 +520,34 @@ function openMap() {
   if (!P.expertUnlocked()) aDiff = 0;
   state = MAP; mapInfo = -1; mapScroll = clampScroll((P.maxUnlocked(aDiff) - 1) * U * 20 - H * .3); REC.refreshLevels();
 }
-function goMenu() { mode = MODE_FREE; def = null; boss = null; state = MENU; objs = []; pickups = []; bullets = []; ebullets = []; level = 1; slowT = 0; updateBg(); }
+// pausa del modo libre → MENÚ: la partida se guarda para continuarla luego
+function suspendFree() {
+  freeSnap = { objs: objs.slice(), pickups: pickups.slice(), bullets: bullets.slice(), ebullets: ebullets.slice(), score, elapsed, shieldT, slowT, gunT, spawnT, pickupT, enemyT, px, py, regenT,
+    lives, level, kills, combo, nearCount, shipType, hull: prog.hull, extra: prog.up[U_EXTRA], hitsTaken };
+  goMenu(); toast = 'Partida guardada: MODO LIBRE para continuar'; toastT = 2.6;
+}
+// continúa la partida guardada, con las mejoras del taller ya aplicadas
+function resumeFree() {
+  const f = freeSnap; if (!f) { startGame(); return; }
+  startGame(); freeSnap = null;
+  objs = f.objs; pickups = f.pickups; bullets = f.bullets; ebullets = f.ebullets;
+  score = f.score; elapsed = f.elapsed; shieldT = Math.max(shieldT, f.shieldT); slowT = f.slowT; gunT = f.gunT; spawnT = f.spawnT; pickupT = f.pickupT; enemyT = f.enemyT;
+  px = f.px; py = f.py; droneX = px - pr * 2.4; droneY = py + pr; level = f.level; kills = f.kills; combo = f.combo; nearCount = f.nearCount; hitsTaken = f.hitsTaken; regenT = f.regenT;
+  applyFreeRamp();
+  lives = f.lives + Math.max(0, prog.up[U_EXTRA] - f.extra); // ESCUDOS EXTRA comprados mientras tanto
+  shipType = prog.hull === 4 ? (f.hull === 4 ? f.shipType : 0) : prog.hull;
+  banner = '¡CONTINÚA!'; bannerT = 1.5; invul = 1.5; state = PAUSED; updateBg();
+}
+function drawFreeAsk() {
+  fillC(0xCC000000); ctx.fillRect(0, 0, W, H);
+  const t = H * .5 - U * 30, bt = H * .5 + U * 28;
+  rrPath(W * .07, t, W * .93, bt, U * 4); fillC(0xFF0A0F26); ctx.fill(); strokeC(withAlpha(C_CYAN, .8), U * .5); ctx.stroke();
+  glowText('PARTIDA GUARDADA', W / 2, t + U * 10, U * 6, C_CYAN, 1);
+  text('Nivel ' + freeSnap.level + ' · ' + fmtPts(freeSnap.score) + ' pts · ' + freeSnap.lives + (freeSnap.lives === 1 ? ' vida' : ' vidas'), W / 2, t + U * 17.5, U * 3.4, 0xDDFFFFFF);
+  drawButton('CONTINUAR', W / 2, H * .5, C_CYAN, .75 + .25 * Math.sin(clock * 5));
+  drawButton('NUEVA PARTIDA', W / 2, H * .5 + U * 15, C_MAGENTA, 1);
+}
+function goMenu() { freeAsk = false; mode = MODE_FREE; def = null; boss = null; state = MENU; objs = []; pickups = []; bullets = []; ebullets = []; level = 1; slowT = 0; updateBg(); }
 function noGun() { return mode !== MODE_FREE && def && def.noGun; }
 function pauseIfPlaying() { if (state === PLAYING) { state = PAUSED; touching = false; } }
 function objectiveProgress() {
@@ -579,6 +608,8 @@ function abandonLevel() { if (mode === MODE_LEVEL) P.onFail(0); openMap(); }
 function handleBack() {
   if (state === PLAYING) { pauseIfPlaying(); return; }
   if (state === PAUSED && mode !== MODE_FREE) { abandonLevel(); return; }
+  if (state === PAUSED && mode === MODE_FREE) { suspendFree(); return; }
+  if (state === MENU && freeAsk) { freeAsk = false; return; }
   if (state === MAP && mapInfo > 0) { mapInfo = -1; return; }
   if (state === LEVEL_END) { openMap(); return; }
   if (state !== MENU) goMenu();
@@ -963,7 +994,7 @@ async function saveResult(name) {
 }
 function askName() {
   dialog(qualifies(Math.floor(score)) ? '¡Entras en el Top 10!' : 'Guardar resultado',
-    Math.floor(score) + ' puntos · nivel ' + level + ' · ' + kills + ' derribos · ' + ['Fácil', 'Normal', 'Difícil'][diff] + '\nEscribe tu nombre:',
+    Math.floor(score) + ' puntos · nivel ' + level + ' · ' + kills + ' derribos · modo libre\nEscribe tu nombre:',
     [{ id: 'n', label: 'Nombre', value: store.get('lastName', 'JUGADOR'), max: 12 }], 'GUARDAR', v => saveResult(v.n));
 }
 function serverDialog() {
@@ -1413,11 +1444,12 @@ function drawMenu() {
   drawStatusBar(ty + U * 15);
   const b = menuButtonsY();
   drawButton('AVENTURA', W / 2, b[0], C_MAGENTA, .75 + .25 * Math.sin(clock * 5));
-  drawButton('MODO LIBRE', W / 2, b[2], C_CYAN, 1); drawButton('TALLER', W / 2, b[3], C_ORANGE, 1);
+  drawButton(freeSnap ? 'LIBRE · NIVEL ' + freeSnap.level : 'MODO LIBRE', W / 2, b[2], C_CYAN, 1); drawButton('TALLER', W / 2, b[3], C_ORANGE, 1);
   drawButton('ENEMIGOS (' + faces.list.length + ')', W / 2, b[4], C_GREEN, 1); drawButton('RÉCORDS', W / 2, b[5], C_YELLOW, 1); drawButton('CÓMO JUGAR', W / 2, b[6], C_PURPLE, 1);
   drawSpeaker(U * 8, U * 8, U * 3, !Sfx.muted);
   if (P.chestAvailable()) drawChest(W - U * 9, U * 9, U * 4.2);
   text(COPYRIGHT, W / 2, H - U * 3, U * 3, 0x99FFFFFF);
+  if (freeAsk && freeSnap) drawFreeAsk();
 }
 function drawStatusBar(cy) {
   const cores = P.cores(), turbo = P.turbo(), shown = Math.max(MAX_CORES, cores), sp = U * 5.2, x0 = W / 2 - (shown - 1) * sp / 2;
@@ -1447,6 +1479,7 @@ function drawPause() {
   glowText('PAUSA', W / 2, H * .42, U * 13, C_CYAN, 1); text('Toca para continuar', W / 2, H * .5, U * 4, 0xDDFFFFFF);
   drawButton(mode === MODE_LEVEL ? 'ABANDONAR' : mode === MODE_RECHARGE ? 'SALIR' : 'MENÚ', W / 2, H * .62, C_RED, 1);
   if (mode === MODE_LEVEL && !P.turbo()) text('Abandonar cuesta 1 carga', W / 2, H * .62 + U * 11, U * 3, 0xAAFFFFFF);
+  else if (mode === MODE_FREE) text('La partida se guarda: mejora la nave y continúa', W / 2, H * .62 + U * 11, U * 3, 0xAAFFFFFF);
 }
 function overButtons() { const y0 = H * .66; return qualifies(Math.floor(score)) ? [y0 - U * 17, y0, y0 + U * 17] : [-1, y0, y0 + U * 17]; }
 function drawOver() {
@@ -1782,12 +1815,16 @@ let ptrDown = false;
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); Sfx.init(); ptrDown = true; try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   const [x, y] = pos(e);
-  if (state === MENU) {
+  if (state === MENU && freeAsk) {
+    if (inButton(x, y, W / 2, H * .5)) resumeFree();
+    else if (inButton(x, y, W / 2, H * .5 + U * 15)) { freeSnap = null; startGame(); }
+    else freeAsk = false;
+  } else if (state === MENU) {
     const b = menuButtonsY();
     if (dist(x, y, U * 8, U * 8) < U * 8) { Sfx.muted = !Sfx.muted; store.set('muted', Sfx.muted); Sfx.play(Sfx.COIN); }
     else if (P.chestAvailable() && dist(x, y, W - U * 9, U * 9) < U * 8) openChestUi();
     else if (inButton(x, y, W / 2, b[0])) openMap();
-    else if (inButton(x, y, W / 2, b[2])) startGame();
+    else if (inButton(x, y, W / 2, b[2])) { if (freeSnap) { freeAsk = true; Sfx.play(Sfx.NEAR); } else startGame(); }
     else if (inButton(x, y, W / 2, b[3])) state = GARAGE;
     else if (inButton(x, y, W / 2, b[4])) state = FACES;
     else if (inButton(x, y, W / 2, b[5])) { highlightRank = -1; recTab = aDiff; openRecords(0); }
@@ -1836,7 +1873,7 @@ cv.addEventListener('pointerdown', e => {
       lastTapT = clock; touching = true; lastTx = x; lastTy = y;
     }
   } else if (state === PAUSED) {
-    if (inButton(x, y, W / 2, H * .62)) { if (mode === MODE_FREE) goMenu(); else abandonLevel(); }
+    if (inButton(x, y, W / 2, H * .62)) { if (mode === MODE_FREE) suspendFree(); else abandonLevel(); }
     else { state = PLAYING; touching = false; }
   } else if (state === OVER && overT > 1.2) {
     const b = overButtons();
