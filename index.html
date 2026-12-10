@@ -63,7 +63,7 @@ const store = {
 };
 
 // ---------- estados y tipos ----------
-const MENU = 0, PLAYING = 1, PAUSED = 2, OVER = 3, RECORDS = 4, SPLASH = 5, FACES = 6, MAP = 7, LEVEL_END = 8, GARAGE = 9;
+const MENU = 0, PLAYING = 1, PAUSED = 2, OVER = 3, RECORDS = 4, SPLASH = 5, FACES = 6, MAP = 7, LEVEL_END = 8, GARAGE = 9, HELP = 10;
 const MODE_FREE = 0, MODE_LEVEL = 1, MODE_RECHARGE = 2;
 const METEOR = 0, SPIKE = 1, LASER = 2, WALL = 3, HUNTER = 4, ENEMY = 5, BOSS = 6, PORTAL = 7, MAZE = 8;
 const P_STAR = 0, P_SHIELD = 1, P_SLOW = 2, P_BOMB = 3, P_GUN = 4, P_SCRAP = 5;
@@ -411,6 +411,7 @@ let px = 0, py = 0, pvx = 0, tilt = 0, lastTx = 0, lastTy = 0, touching = false;
 let lives = 3, level = 1, combo = 0, kills = 0, score = 0, elapsed = 0, spawnT = 1, pickupT = 4, enemyT = 7, fireT = .3;
 let invul = 0, shieldT = 0, slowT = 0, gunT = 0, comboT = 0, shake = 0, flash = 0, bannerT = 0, overT = 0, banner = '';
 let newRecord = false, askedName = false, savedResult = false, highlightRank = -1, best = 0;
+let helpScroll = 0, helpMax = 0, helpLastY = 0, helpDownY = 0;
 let recMode = 0, recScroll = 0, recMaxScroll = 0, recLastY = 0;
 let diff = store.get('diff', 1), aDiff = store.get('adiff', 1), recTab = 1, shipType = 0, uploadMsg = '', uploadColor = C_WHITE;
 let nearCount = 0, starsGot = 0, freeScrap = 0, bossDefeated = false, boss = null, portalsGot = 0, portalT = 0, mazeDist = 0, mazeTotal = 1, mazeSpeed = 0, cosmos = null;
@@ -547,7 +548,7 @@ function update(dt) {
     const before = endT; endT += dt;
     if (endWin) for (let k = 0; k < endStars; k++) { const at = .5 + k * .45; if (before < at && endT >= at) { Sfx.play(Sfx.COIN); explode(W / 2 + (k - 1) * U * 18, H * .3, C_YELLOW, 25); } }
   }
-  if (state === SPLASH) { splashT += dt; if (splashT > 3.2) state = MENU; return; }
+  if (state === SPLASH) { splashT += dt; if (splashT > 3.2) leaveSplash(); return; }
   if (state === MENU || state === RECORDS || state === FACES || state === MAP || state === GARAGE) {
     px = W / 2 + Math.sin(clock * 1.3) * U * 12; py = H * .88 + Math.sin(clock * 2.6) * U;
     spawnT -= dt;
@@ -1101,7 +1102,7 @@ function render() {
   for (const p of pickups) drawPickup(p.type, p.x, p.y, p.r * (1 + .08 * Math.sin(clock * 6)));
   for (const b of bullets) drawBullet(b);
   for (const b of ebullets) drawEnemyBullet(b);
-  if (state !== OVER && state !== SPLASH && state !== FACES && state !== MAP && state !== GARAGE && !(state === LEVEL_END && !endWin)) {
+  if (state !== OVER && state !== SPLASH && state !== FACES && state !== MAP && state !== GARAGE && state !== HELP && !(state === LEVEL_END && !endWin)) {
     const visible = invul <= 0 || state !== PLAYING || Math.floor(invul * 12) % 2 === 0;
     if (visible) drawShip(px, py, pr, state === PLAYING ? tilt : Math.sin(clock * 1.3) * 8);
     if ((state === PLAYING || state === PAUSED) && noGun()) drawNoGun(px + pr * 1.7, py - pr * 1.5, U * 1.6);
@@ -1116,7 +1117,7 @@ function render() {
   switch (state) {
     case MENU: drawMenu(); break; case PLAYING: drawHud(); break; case PAUSED: drawHud(); drawPause(); break;
     case OVER: drawOver(); break; case RECORDS: drawRecords(); break; case SPLASH: drawSplash(); break; case FACES: drawFacesScreen(); break;
-    case MAP: drawMap(); break; case LEVEL_END: drawLevelEnd(); break; case GARAGE: drawGarage(); break;
+    case MAP: drawMap(); break; case LEVEL_END: drawLevelEnd(); break; case GARAGE: drawGarage(); break; case HELP: drawHelp(); break;
   }
   if (toastT > 0 && toast) {
     const a = Math.min(1, toastT * 2); font(U * 3.4); const tw = Math.min(W - U * 4, ctx.measureText(toast).width + U * 8);
@@ -1161,7 +1162,103 @@ function drawTimerBar(label, frac, col, y) {
   const w = U * 22, x = W / 2 - w / 2; text(label, W / 2, y, U * 2.6, col);
   fillC(0x44FFFFFF); ctx.fillRect(x, y + U, w, U); fillC(col); ctx.fillRect(x, y + U, w * Math.max(0, Math.min(1, frac)), U); return y + U * 5.5;
 }
-function menuButtonsY() { const y0 = H * .13 + U * 33, sel = y0 + U * 14.5, libre = sel + U * 11.5; return [y0, sel, libre, libre + U * 13.5, libre + U * 27, libre + U * 40.5]; }
+
+// ================= CÓMO JUGAR =================
+const H_TEXT = -1, H_DOT = -2, H_BOLT = 10, H_STAR = 11;
+const HELP_TEXT = [
+  ['ESQUIVA ARCADE', C_CYAN, [
+    [H_TEXT, 'Pilota tu nave por el espacio entre meteoritos, rayos y enemigos. Esquiva, dispara, recoge power-ups y llega lo más lejos posible.']]],
+  ['CONTROLES', C_GREEN, [
+    [H_DOT, 'Arrastra el dedo por cualquier parte de la pantalla: la nave se mueve contigo, no hace falta tocarla.'],
+    [H_DOT, 'La nave dispara sola.'],
+    [H_DOT, 'Para pausar, sal de la app (o pulsa Esc en el ordenador).']]],
+  ['MODOS DE JUEGO', C_MAGENTA, [
+    [H_DOT, 'AVENTURA: 50 niveles en 10 mundos, cada uno con un objetivo distinto. Elige FÁCIL, NORMAL o DIFÍCIL arriba en el mapa.'],
+    [H_STAR, 'Gana hasta 3 estrellas por nivel: una por cada escudo que te quede al terminar.'],
+    [H_DOT, 'MODO LIBRE: partida sin fin. Cada nivel va más rápido y aparecen nuevos peligros. Aguanta todo lo que puedas.']]],
+  ['OBJETIVOS DE LOS NIVELES', C_YELLOW, [
+    [H_DOT, 'Sobrevive: aguanta el tiempo indicado.'],
+    [H_DOT, 'Perfecto: aguanta sin recibir ni un golpe.'],
+    [H_DOT, 'Destruye: derriba los objetivos antes de que acabe el tiempo.'],
+    [H_DOT, 'Estrellas: recoge las estrellas pedidas a tiempo.'],
+    [H_DOT, 'Portales: atraviesa los portales a tiempo.'],
+    [H_DOT, 'Laberinto: cruza entre los muros sin chocar; cada choque te quita un escudo.'],
+    [H_DOT, 'Jefe: el último nivel de cada mundo. ¡Vacía su barra de vida!']]],
+  ['POWER-UPS', C_LIME, [
+    [P_STAR, 'Estrella: puntos extra (y cuenta para los niveles de estrellas).'],
+    [P_SHIELD, 'Escudo: 8 s sin recibir daño.'],
+    [P_SLOW, 'Cámara lenta: 5 s con todo a cámara lenta.'],
+    [P_GUN, 'Triple disparo: 8 s de disparo potenciado.'],
+    [P_BOMB, 'Bomba: limpia la pantalla (al jefe solo le quita vida).'],
+    [P_SCRAP, 'Chatarra: +3 para gastar en el TALLER.']]],
+  ['PELIGROS', C_RED, [
+    [H_DOT, 'Meteoritos: las rocas grandes se rompen en trozos. Destruye la roca y todos sus trozos para ganar un bonus.'],
+    [H_DOT, 'Láseres: primero avisan con una línea y luego disparan. ¡Apártate!'],
+    [H_DOT, 'Muros, pinchos y cazadores que te persiguen.'],
+    [H_DOT, 'Naves y caras enemigas que te disparan.']]],
+  ['CARGAS (AVENTURA)', C_ORANGE, [
+    [H_BOLT, 'Cada vez que fallas un nivel pierdes 1 carga. Ganar no gasta cargas.'],
+    [H_BOLT, 'Tienes hasta 5 y se recupera 1 cada 20 minutos.'],
+    [H_DOT, '¡Casi! Si fallas con el 80 % del objetivo hecho, no pierdes la carga.'],
+    [H_DOT, 'Gana 3 niveles seguidos y consigues 1 carga extra (sobrecarga, hasta 9).'],
+    [H_DOT, 'Cada 5 niveles nuevos: 30 minutos de turbo con cargas infinitas.'],
+    [H_DOT, 'Cofre diario: chatarra y 1 carga; si entras días seguidos, más chatarra.'],
+    [H_DOT, 'Reto de recarga: aguanta 20 s sin golpes para recuperar cargas.']]],
+  ['TALLER Y ENEMIGOS', C_SILVER, [
+    [H_DOT, 'TALLER: nuevas naves al superar los niveles 5, 10, 15 y 20; pinturas y estelas con estrellas o chatarra; y mejoras (cadencia, escudo inicial, imán y más power-ups).'],
+    [H_DOT, 'ENEMIGOS: añade fotos de caras y aparecerán como enemigos enfadados.']]],
+  ['RÉCORDS', C_YELLOW, [
+    [H_DOT, 'MODO LIBRE: Top 10 de cada dificultad.'],
+    [H_DOT, 'AVENTURA: Top 3 de cada nivel y dificultad.'],
+    [H_DOT, 'La clasificación es online y compartida entre Android e iPhone. Tu nombre se pide la primera vez.']]],
+];
+function openHelp() { helpScroll = 0; objs = []; pickups = []; bullets = []; ebullets = []; state = HELP; }
+function leaveSplash() { if (!store.get('help_seen', false)) { store.set('help_seen', true); openHelp(); } else state = MENU; }
+function bodyFont(sz) { ctx.font = sz.toFixed(1) + 'px -apple-system, system-ui, "Segoe UI", Roboto, sans-serif'; }
+function wrapText(t, maxW) {
+  const out = []; let line = '';
+  t.split(' ').forEach(w => { const cand = line ? line + ' ' + w : w; if (ctx.measureText(cand).width > maxW && line) { out.push(line); line = w; } else line = cand; });
+  if (line) out.push(line); return out;
+}
+function drawHelp() {
+  drawBackArrow();
+  glowText('CÓMO JUGAR', W / 2, U * 11, U * 8, C_PURPLE, 1);
+  const top = U * 18, bottom = H - U * 22, fs = U * 3.7, lh = U * 5, left = U * 7, ind = U * 7, right = W - U * 6;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, bottom - top); ctx.clip();
+  let y = top + U * 4 - helpScroll;
+  HELP_TEXT.forEach(([title, col, items]) => {
+    y += U * 3;
+    text(title, left, y, U * 4.6, col, 'left');
+    font(U * 4.6); const tw = ctx.measureText(title).width;
+    fillC(withAlpha(col, .5)); ctx.fillRect(left, y + U * 1.4, Math.min(right - left, tw + U * 6), U * .4);
+    y += U * 7;
+    items.forEach(([icon, t]) => {
+      const tx = icon === H_TEXT ? left : left + ind;
+      bodyFont(fs); const lines = wrapText(t, right - tx);
+      const iy = y - fs * .35;
+      if (iy > top - U * 6 && iy < bottom + U * 6) {
+        if (icon === H_DOT) circle(left + U * 2.5, iy, U * .9, col);
+        else if (icon === H_BOLT) drawBolt(left + U * 2.5, iy, U * 2, C_YELLOW);
+        else if (icon === H_STAR) drawStarIcon(left + U * 2.5, iy, U * 2, C_YELLOW);
+        else if (icon >= 0) drawPickup(icon, left + U * 2.5, iy, U * 2.3);
+      }
+      lines.forEach(l => { if (y > top - lh && y < bottom + lh) { bodyFont(fs); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; fillC(0xE6FFFFFF); ctx.fillText(l, tx, y); } y += lh; });
+      y += U * 1.6;
+    });
+    y += U * 2;
+  });
+  ctx.restore();
+  helpMax = Math.max(0, y + helpScroll - top - (bottom - top));
+  helpScroll = Math.max(0, Math.min(helpScroll, helpMax));
+  if (helpMax > 0) {
+    const vh = bottom - top, bh = Math.max(U * 6, vh * vh / (vh + helpMax)), by = top + (vh - bh) * (helpScroll / helpMax);
+    rrPath(W - U * 2.4, by, W - U * 1.2, by + bh, U); fillC(0x55FFFFFF); ctx.fill();
+    if (helpScroll < helpMax - U) text('Desliza hacia arriba para ver más', W / 2, bottom + U * 3.2, U * 2.8, withAlpha(C_WHITE, .45 + .25 * Math.sin(clock * 4)));
+  }
+  drawButton('¡A JUGAR!', W / 2, H - U * 10, C_CYAN, 1);
+}
+
+function menuButtonsY() { const y0 = H * .13 + U * 33, sel = y0 + U * 14.5, libre = sel + U * 11.5; return [y0, sel, libre, libre + U * 13.5, libre + U * 27, libre + U * 40.5, libre + U * 54]; }
 function drawMenu() {
   const ty = H * .13, ts = U * 15; font(ts); ctx.textAlign = 'center';
   fillC(withAlpha(C_CYAN, .7)); ctx.fillText('ESQUIVA', W / 2 - U * .8, ty); fillC(withAlpha(C_MAGENTA, .7)); ctx.fillText('ESQUIVA', W / 2 + U * .8, ty);
@@ -1171,7 +1268,7 @@ function drawMenu() {
   drawButton('AVENTURA', W / 2, b[0], C_MAGENTA, .75 + .25 * Math.sin(clock * 5));
   drawSelector('DIFICULTAD MODO LIBRE', DIFF_NAMES[diff], DIFF_COLORS[diff], b[1]);
   drawButton('MODO LIBRE', W / 2, b[2], C_CYAN, 1); drawButton('TALLER', W / 2, b[3], C_ORANGE, 1);
-  drawButton('ENEMIGOS (' + faces.list.length + ')', W / 2, b[4], C_GREEN, 1); drawButton('RÉCORDS', W / 2, b[5], C_YELLOW, 1);
+  drawButton('ENEMIGOS (' + faces.list.length + ')', W / 2, b[4], C_GREEN, 1); drawButton('RÉCORDS', W / 2, b[5], C_YELLOW, 1); drawButton('CÓMO JUGAR', W / 2, b[6], C_PURPLE, 1);
   drawSpeaker(U * 8, U * 8, U * 3, !Sfx.muted);
   if (P.chestAvailable()) drawChest(W - U * 9, U * 9, U * 4.2);
   text(COPYRIGHT, W / 2, H - U * 3, U * 3, 0x99FFFFFF);
@@ -1533,6 +1630,7 @@ cv.addEventListener('pointerdown', e => {
     else if (inButton(x, y, W / 2, b[3])) state = GARAGE;
     else if (inButton(x, y, W / 2, b[4])) state = FACES;
     else if (inButton(x, y, W / 2, b[5])) { highlightRank = -1; recTab = diff; openRecords(0); }
+    else if (inButton(x, y, W / 2, b[6])) { Sfx.play(Sfx.COIN); openHelp(); }
   } else if (state === MAP) {
     if (mapInfo > 0) {
       mapDrag = true; const cr = cardRect(), by = cr[3] - U * 28;
@@ -1553,7 +1651,8 @@ cv.addEventListener('pointerdown', e => {
       } else if (inButton(x, y, W / 2, b[1])) openMap();
     }
   } else if (state === GARAGE) { if (dist(x, y, U * 8, U * 8) < U * 7) goMenu(); else garageTap(x, y); }
-  else if (state === SPLASH) { if (splashT > .4) state = MENU; }
+  else if (state === HELP) { helpLastY = y; helpDownY = y; if (dist(x, y, U * 8, U * 8) < U * 7) goMenu(); }
+  else if (state === SPLASH) { if (splashT > .4) leaveSplash(); }
   else if (state === FACES) {
     let handled = false;
     if (dist(x, y, U * 8, U * 8) < U * 7) { goMenu(); return; }
@@ -1578,12 +1677,14 @@ cv.addEventListener('pointerdown', e => {
 }, { passive: false });
 cv.addEventListener('pointermove', e => {
   e.preventDefault(); if (!ptrDown) return; const [x, y] = pos(e);
+  if (state === HELP) { helpScroll = Math.max(0, Math.min(helpMax, helpScroll - (y - helpLastY))); helpLastY = y; }
   if (state === RECORDS && recMode === 1) { recScroll = Math.max(0, Math.min(recMaxScroll, recScroll - (y - recLastY))); recLastY = y; }
   if (state === MAP && mapInfo <= 0) { if (Math.abs(y - mapDownY) > U * 2) mapDrag = true; mapScroll = clampScroll(mapScroll + (y - mapLastY)); mapLastY = y; }
   if (state === PLAYING && touching) { const dx = (x - lastTx) * 1.25, dy = (y - lastTy) * 1.25; px += dx; py += dy; pvx += dx; lastTx = x; lastTy = y; clampPlayer(); }
 }, { passive: false });
 cv.addEventListener('pointerup', e => {
   if (!ptrDown) return; ptrDown = false; const [x, y] = pos(e);
+  if (state === HELP && Math.abs(y - helpDownY) < U * 2 && inButton(x, y, W / 2, H - U * 10)) { Sfx.play(Sfx.COIN); goMenu(); }
   if (state === MAP && mapInfo <= 0 && !mapDrag && y > U * 35) {
     const cur = P.maxUnlocked();
     for (let n = 1; n <= LEVELS; n++) if (dist(x, y, nodeX(n), nodeY(n)) < U * 8) { if (n <= cur) { mapInfo = n; Sfx.play(Sfx.NEAR); } else { toast = 'Supera el nivel ' + (n - 1) + ' para desbloquearlo'; toastT = 2; } break; }
@@ -1591,7 +1692,7 @@ cv.addEventListener('pointerup', e => {
   touching = false;
 });
 cv.addEventListener('pointercancel', () => { touching = false; ptrDown = false; });
-cv.addEventListener('wheel', e => { if (state === MAP && mapInfo <= 0) { e.preventDefault(); mapScroll = clampScroll(mapScroll - e.deltaY); } else if (state === RECORDS && recMode === 1) { e.preventDefault(); recScroll = Math.max(0, Math.min(recMaxScroll, recScroll + e.deltaY)); } }, { passive: false });
+cv.addEventListener('wheel', e => { if (state === MAP && mapInfo <= 0) { e.preventDefault(); mapScroll = clampScroll(mapScroll - e.deltaY); } else if (state === HELP) { e.preventDefault(); helpScroll = Math.max(0, Math.min(helpMax, helpScroll + e.deltaY)); } else if (state === RECORDS && recMode === 1) { e.preventDefault(); recScroll = Math.max(0, Math.min(recMaxScroll, recScroll + e.deltaY)); } }, { passive: false });
 window.addEventListener('keydown', e => {
   if (dlg.classList.contains('on')) return;
   if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); handleBack(); }
