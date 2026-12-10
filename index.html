@@ -70,9 +70,6 @@ const P_STAR = 0, P_SHIELD = 1, P_SLOW = 2, P_BOMB = 3, P_GUN = 4, P_SCRAP = 5;
 const C_CYAN = 0xFF22F0FF, C_MAGENTA = 0xFFFF2BD6, C_ORANGE = 0xFFFF6A2B, C_YELLOW = 0xFFFFE14A, C_GREEN = 0xFF3BFF7A,
   C_PURPLE = 0xFFB46BFF, C_RED = 0xFFFF3B4E, C_WHITE = 0xFFFFFFFF, C_LIME = 0xFFB6FF3B, C_SILVER = 0xFFC8D2DC;
 const FACE_CHANCE = 0.4;
-const DIFF_NAMES = ['FÁCIL', 'NORMAL', 'DIFÍCIL'], DIFF_COLORS = [0xFF3BFF7A, 0xFFFFE14A, 0xFFFF3B4E];
-const D_SPEED = [0.75, 1, 1.25], D_SPAWN = [1.35, 1, 0.75], D_FIRE = [1.5, 1, 0.7], D_BULLET = [0.75, 1, 1.2],
-  D_ENEMY = [1.3, 1, 0.75], D_LEVEL_T = [25, 20, 15], D_LIVES = [5, 3, 2], D_MAXLIVES = [6, 5, 4], D_SPREAD_LVL = [99, 6, 4];
 const SHIP_NAMES = ['FLECHA', 'HALCÓN', 'FÉNIX', 'TITÁN', 'EVOLUCIÓN'];
 const SHIP_COLORS = [0xFF22F0FF, 0xFF3BFF7A, 0xFFFF8A1E, 0xFFFF2BD6, 0xFFFFE14A];
 
@@ -139,38 +136,63 @@ function vibrate(ms) { try { if (navigator.vibrate && !Sfx.muted) navigator.vibr
 // =====================================================================
 //  PROGRESO: aventura, núcleos, chatarra, taller
 // =====================================================================
-const LEVELS = 50, OBJ_SURVIVE = 0, OBJ_KILL = 1, OBJ_STARS = 2, OBJ_PORTAL = 3, OBJ_BOSS = 4, OBJ_PERFECT = 5, OBJ_MAZE = 6;
-const WORLDS = ['Cinturón de Asteroides', 'Nebulosa Rosa', 'Tormenta de Rayos', 'La Fortaleza', 'Agujero Negro', 'El Núcleo', 'Cementerio de Naves', 'Lluvia de Cometas', 'Supernova', 'Más Allá'];
-const WORLD_COLORS = [0xFFFF6A2B, 0xFFFF2BD6, 0xFFFFE14A, 0xFFFF3B4E, 0xFFB46BFF, 0xFF22F0FF, 0xFF3BFF7A, 0xFF4FA3FF, 0xFFFFC83A, 0xFFF4F4FF];
+const LEVELS = 100, PER_WORLD = 5, OBJ_SURVIVE = 0, OBJ_KILL = 1, OBJ_STARS = 2, OBJ_PORTAL = 3, OBJ_BOSS = 4, OBJ_PERFECT = 5, OBJ_MAZE = 6;
+// modos de la aventura: campaña normal y EXPERTO (se desbloquea al superar el nivel 100)
+const M_NORMAL = 0, M_EXPERT = 1, MODE_NAMES = ['NORMAL', 'EXPERTO'];
+const WORLDS = ['Cinturón de Asteroides', 'Nebulosa Rosa', 'Tormenta de Rayos', 'La Fortaleza', 'Agujero Negro', 'El Núcleo', 'Cementerio de Naves', 'Lluvia de Cometas', 'Supernova', 'Más Allá',
+  'Mar de Cristal', 'Colmena Roja', 'Anillos de Hielo', 'Forja Estelar', 'Vacío Silencioso', 'Tormenta Solar', 'Laberinto Cuántico', 'Trono del Caos', 'Horizonte Final', 'El Origen'];
+const WORLD_COLORS = [0xFFFF6A2B, 0xFFFF2BD6, 0xFFFFE14A, 0xFFFF3B4E, 0xFFB46BFF, 0xFF22F0FF, 0xFF3BFF7A, 0xFF4FA3FF, 0xFFFFC83A, 0xFFF4F4FF,
+  0xFF7FFFE0, 0xFFFF5A7A, 0xFFAEE6FF, 0xFFFF9A3C, 0xFF9A8CFF, 0xFFFFD23C, 0xFF5CFF9E, 0xFFFF3BAA, 0xFF6FD3FF, 0xFFFFFFFF];
 const MAX_CORES = 5, OVERFLOW = 9, REGEN_MS = 20 * 60e3, RECHARGE_CD_MS = 30 * 60e3, TURBO_MS = 30 * 60e3;
 const HULLS = ['FLECHA', 'HALCÓN', 'FÉNIX', 'TITÁN', 'EVOLUCIÓN'];
 const HULL_DESC = ['Disparo equilibrado', 'Doble cañón', 'Ráfaga rápida', 'Abanico de 3', 'Modo libre: mejora al subir'];
-const HULL_REQ = [0, 5, 10, 15, 20];
+const HULL_REQ = [0, 5, 15, 30, 50];
 const PAINTS = ['Cian', 'Verde neón', 'Naranja', 'Magenta', 'Rojo', 'Blanco', 'Oro', 'Arcoíris'];
 const PAINT_COLORS = [0xFF22F0FF, 0xFF3BFF7A, 0xFFFF8A1E, 0xFFFF2BD6, 0xFFFF3B4E, 0xFFF4F4FF, 0xFFFFC83A, 0];
 const PAINT_PRICE = [0, 0, 40, 40, 50, 60, 90, -45];
 const TRAILS = ['Fuego', 'Plasma', 'Tóxica', 'Fantasma', 'Arcoíris'];
 const TRAIL_COLORS = [[0xCCFF8A1E, 0xFFFFF0A0], [0xCC2B8CFF, 0xFFBFE6FF], [0xCC3BFF7A, 0xFFE6FFB0], [0xCCB46BFF, 0xFFFFFFFF], [0, 0]];
 const TRAIL_PRICE = [0, 50, 50, 70, -30];
-const UPGRADES = ['CAÑÓN', 'BLINDAJE', 'IMÁN', 'SUERTE'];
-const UPGRADE_DESC = ['Dispara un 10 % más rápido por nivel', 'Empiezas con escudo (4/7/10 s)', 'Atrae power-ups y chatarra', 'Más power-ups en pantalla'];
-const UPGRADE_PRICE = [60, 140, 260];
+// mejoras: los 4 primeros índices son los de versiones anteriores (se conserva lo comprado)
+const U_CANNON = 0, U_ARMOR = 1, U_MAGNET = 2, U_LUCK = 3, U_ENGINE = 4, U_DASH = 5, U_POWER = 6, U_DOUBLE = 7, U_PIERCE = 8, U_MISSILE = 9,
+  U_EXTRA = 10, U_REGEN = 11, U_ABSORB = 12, U_DURATION = 13, U_DRONE = 14, U_BOMB = 15, NUP = 16;
+const UP_CATS = ['MOTOR', 'ARMAS', 'DEFENSA', 'EXTRAS'];
+const UP_BY_CAT = [[U_ENGINE, U_DASH], [U_CANNON, U_POWER, U_DOUBLE, U_PIERCE, U_MISSILE], [U_ARMOR, U_EXTRA, U_REGEN, U_ABSORB], [U_MAGNET, U_LUCK, U_DURATION, U_DRONE, U_BOMB]];
+const UPGRADES = ['CADENCIA', 'BLINDAJE', 'IMÁN', 'SUERTE', 'MOTOR', 'ESQUIVA RÁPIDA', 'POTENCIA', 'DISPARO DOBLE', 'LÁSER PERFORANTE', 'MISILES', 'ESCUDOS EXTRA', 'REGENERACIÓN', 'ESCUDO ABSORBENTE', 'DURACIÓN', 'DRON', 'BOMBA RECARGABLE'];
+const UPGRADE_DESC = ['Dispara un 10 % más rápido por nivel', 'Empiezas con escudo (4/7/10 s)', 'Atrae power-ups y chatarra', 'Aparecen más power-ups', 'Nave más ágil: +12 % por nivel',
+  'Toca 2 veces: impulso invulnerable (8/6/4 s)', '+1 de daño en cada disparo', 'Cañones extra (nivel 2: en cada ráfaga)', 'Los disparos atraviesan 1/2 objetivos', 'Misil teledirigido cada 6 / 4,5 / 3 s',
+  '+1 escudo por nivel en cada partida', 'Recupera 1 escudo cada 60 / 45 / 30 s', 'Bloquea 1 golpe; recarga 40 / 30 / 20 s', 'Los power-ups duran +25 % por nivel', 'Un dron dispara contigo', 'Botón de bomba: recarga 90 / 70 / 50 s'];
+const UP_MAX = [3, 3, 3, 3, 3, 3, 3, 2, 2, 3, 2, 3, 3, 3, 3, 3];
+const UP_BASE = [60, 70, 60, 80, 50, 100, 110, 150, 140, 170, 200, 150, 140, 80, 190, 160];
+const UP_MULT = [1, 2, 3.2];
+function upgradePrice(i, lv) { return Math.round(UP_BASE[i] * UP_MULT[Math.min(2, lv)] / 5) * 5; }
+function lerp(a, b, t) { return a + (b - a) * t; }
 
-function levelDef(n) {
-  const d = { n, world: Math.floor((n - 1) / 5), obj: 0, target: 0, timeLimit: 0, hits: 3, bossHp: 0, noGun: false };
-  const idx = (n - 1) % 5, w = d.world;
-  d.tier = Math.min(10, 1 + Math.floor((n - 1) * 9 / 29));
-  const ex = Math.max(0, n - 30); // a partir del 31 la dificultad sube más deprisa, con topes
-  d.speed = Math.min(1.75, .8 + (n - 1) * .016 + ex * .006); d.spawn = Math.max(.42, 1.2 - (n - 1) * .015 - ex * .004); d.enemy = Math.max(.5, 1.2 - (n - 1) * .012 - ex * .006); d.fire = Math.max(.5, 1.3 - (n - 1) * .02); d.bullet = Math.min(1.45, .8 + (n - 1) * .014);
-  if (idx === 0) { if (w % 2 === 0) { d.obj = OBJ_SURVIVE; d.target = 30 + w * 6; } else { d.obj = OBJ_PERFECT; d.target = 20 + w * 3; d.hits = 1; } }
-  else if (idx === 1) { d.obj = OBJ_KILL; d.target = 10 + w * 5; d.timeLimit = 60 + w * 5; d.enemy *= .6; }
-  else if (idx === 2) { d.obj = OBJ_STARS; d.target = 6 + w * 2; d.timeLimit = 50 + w * 5; }
-  else if (idx === 3) { d.obj = OBJ_PORTAL; d.target = 8 + w * 2; d.timeLimit = 45 + w * 5; }
-  else { d.obj = OBJ_BOSS; d.target = 1; d.bossHp = 60 + w * 30; }
-  // laberintos: niveles 11, 18, 21 y 27
-  if ((w === 2 && idx === 0) || (w === 3 && idx === 2) || (w === 4 && idx === 0) || (w === 5 && idx === 1) || (w === 6 && idx === 2) || (w === 7 && idx === 0) || (w === 8 && idx === 1) || (w === 9 && idx === 0)) { d.obj = OBJ_MAZE; d.target = 40 + w * 6; d.timeLimit = 0; d.hits = 3; d.enemy = Math.max(.5, 1.2 - (n - 1) * .012); }
+// 100 niveles con una curva continua: del 1 (muy fácil) al 100 (muy difícil)
+function levelDef(n, mode) {
+  mode = mode || 0;
+  const d = { n, mode, world: Math.floor((n - 1) / PER_WORLD), obj: 0, target: 0, timeLimit: 0, hits: 3, bossHp: 0, noGun: false };
+  const idx = (n - 1) % PER_WORLD, w = d.world, t = (n - 1) / (LEVELS - 1), tc = Math.pow(t, 1.1);
+  d.tier = 1 + Math.round(9 * t);
+  d.speed = lerp(.6, 1.85, tc); d.spawn = lerp(1.6, .45, t); d.enemy = lerp(1.6, .5, t); d.fire = lerp(1.7, .5, t); d.bullet = lerp(.7, 1.45, t);
+  d.hits = n <= 10 ? 5 : n <= 25 ? 4 : 3;
+  if (idx === 0) { if (w % 2 === 0) { d.obj = OBJ_SURVIVE; d.target = Math.round(lerp(20, 60, t)); } else { d.obj = OBJ_PERFECT; d.target = Math.round(lerp(15, 35, t)); d.hits = 1; } }
+  else if (idx === 1) { d.obj = OBJ_KILL; d.target = Math.round(lerp(8, 50, t)); d.timeLimit = Math.round(lerp(60, 110, t)); d.enemy *= .6; }
+  else if (idx === 2) { d.obj = OBJ_STARS; d.target = Math.round(lerp(5, 22, t)); d.timeLimit = Math.round(lerp(50, 95, t)); }
+  else if (idx === 3) { d.obj = OBJ_PORTAL; d.target = Math.round(lerp(8, 24, t)); d.timeLimit = Math.round(lerp(45, 90, t)); }
+  else { d.obj = OBJ_BOSS; d.target = 1; d.bossHp = Math.round(lerp(40, 400, t)); }
+  // laberintos: un nivel en 2 de cada 3 mundos a partir del mundo 3
+  if (w >= 2 && w % 3 !== 1 && idx === (w % 3 === 0 ? 0 : 2)) { d.obj = OBJ_MAZE; d.target = Math.round(lerp(40, 95, t)); d.timeLimit = 0; d.hits = n <= 25 ? 4 : 3; d.enemy = lerp(1.6, .5, t); }
+  if (mode === M_EXPERT) {
+    d.speed *= 1.15; d.spawn *= .82; d.enemy *= .82; d.fire *= .78; d.bullet *= 1.12;
+    if (d.hits > 1) d.hits = Math.max(2, d.hits - 1);
+    if (d.timeLimit > 0) d.timeLimit = Math.round(d.timeLimit * .9);
+    if (d.bossHp > 0) d.bossHp = Math.round(d.bossHp * 1.3);
+  }
   return d;
 }
+function bossPar(d) { return 25 + d.bossHp / 5; }
+function firstWinScrap(n, st) { return 12 + 6 * st + (n % PER_WORLD === 0 ? 25 : 0); }
 function rechargeDef() { return { n: 0, world: 5, obj: OBJ_PERFECT, target: 20, timeLimit: 0, hits: 1, noGun: true, tier: 4, speed: 1, spawn: .85, enemy: 1.1, fire: 1, bullet: 1, bossHp: 0 }; }
 function goal(d) {
   switch (d.obj) {
@@ -186,9 +208,11 @@ function goal(d) {
 function goalShort(d) { return ['SOBREVIVE', 'DESTRUYE', 'ESTRELLAS', 'PORTALES', 'JEFE', 'INTACTO', 'LABERINTO'][d.obj]; }
 
 const prog = (() => {
-  const p = Object.assign({ stars: new Array(LEVELS + 1).fill(0), cores: MAX_CORES, coresTs: Date.now(), scrap: 0, streak: 0, turboUntil: 0,
-    rechargeReadyAt: 0, lastChestDay: '', chestStreak: 0, hull: 0, paint: 0, trail: 0, paintsOwned: 3, trailsOwned: 1, up: [0, 0, 0, 0] }, store.get('prog', {}));
-  if (!Array.isArray(p.stars) || p.stars.length !== LEVELS + 1) p.stars = new Array(LEVELS + 1).fill(0);
+  const p = Object.assign({ stars: [], xstars: [], cores: MAX_CORES, coresTs: Date.now(), scrap: 0, streak: 0, turboUntil: 0,
+    rechargeReadyAt: 0, lastChestDay: '', chestStreak: 0, hull: 0, paint: 0, trail: 0, paintsOwned: 3, trailsOwned: 1, up: [] }, store.get('prog', {}));
+  // partidas de versiones anteriores: se conservan estrellas y mejoras y se amplían los arrays
+  const pad = (a, len) => { a = Array.isArray(a) ? a.slice(0, len) : []; while (a.length < len) a.push(0); return a; };
+  p.stars = pad(p.stars, LEVELS + 1); p.xstars = pad(p.xstars, LEVELS + 1); p.up = pad(p.up, NUP);
   return p;
 })();
 const P = {
@@ -212,18 +236,24 @@ const P = {
   rechargeAvailable() { return !this.turbo() && this.cores() === 0 && Date.now() >= prog.rechargeReadyAt; },
   rechargeWait() { return Math.max(0, prog.rechargeReadyAt - Date.now()); },
   startRecharge() { prog.rechargeReadyAt = Date.now() + RECHARGE_CD_MS; this.save(); },
-  starsOf(n) { return n >= 1 && n <= LEVELS ? prog.stars[n] : 0; },
-  totalStars() { let t = 0; for (let i = 1; i <= LEVELS; i++) t += prog.stars[i]; return t; },
-  maxUnlocked() { for (let i = 1; i <= LEVELS; i++) if (prog.stars[i] === 0) return i; return LEVELS; },
-  onWin(n, st, mult) {
-    const r = { scrap: 0, stars: st, first: prog.stars[n] === 0, overload: false, turbo: false, unlocks: [] };
+  starsOf(n, mode) { if (n < 1 || n > LEVELS) return 0; return mode === M_EXPERT ? prog.xstars[n] : prog.stars[n]; },
+  totalStars() { let t = 0; for (let i = 1; i <= LEVELS; i++) t += prog.stars[i] + prog.xstars[i]; return t; },
+  expertUnlocked() { return prog.stars[LEVELS] > 0; },
+  maxStars() { return LEVELS * 3 * (this.expertUnlocked() ? 2 : 1); },
+  maxUnlocked(mode) { for (let i = 1; i <= LEVELS; i++) if (this.starsOf(i, mode || 0) === 0) return i; return LEVELS; },
+  onWin(n, st, mode) {
+    const arr = mode === M_EXPERT ? prog.xstars : prog.stars, wasExpert = this.expertUnlocked();
+    const r = { scrap: 0, stars: st, first: arr[n] === 0, overload: false, turbo: false, unlocks: [] };
     const prevTotal = this.totalStars();
     if (r.first) {
-      r.scrap = 20 + 10 * st;
-      if (n % 5 === 0) { r.scrap += 40; prog.turboUntil = Date.now() + TURBO_MS; r.turbo = true; }
-      for (let i = 1; i < HULL_REQ.length; i++) if (HULL_REQ[i] === n) r.unlocks.push('Nueva nave: ' + HULLS[i]);
-    } else r.scrap = 5 + Math.max(0, st - prog.stars[n]) * 10;
-    prog.stars[n] = Math.max(prog.stars[n], st); r.scrap = Math.max(1, Math.round(r.scrap * (mult || 1))); prog.scrap += r.scrap; prog.streak++;
+      r.scrap = firstWinScrap(n, st);
+      if (n % PER_WORLD === 0) { prog.turboUntil = Date.now() + TURBO_MS; r.turbo = true; }
+      if (mode !== M_EXPERT) for (let i = 1; i < HULL_REQ.length; i++) if (HULL_REQ[i] === n) r.unlocks.push('Nueva nave: ' + HULLS[i]);
+    } else r.scrap = 3 + Math.max(0, st - arr[n]) * 6;
+    arr[n] = Math.max(arr[n], st);
+    if (mode === M_EXPERT) r.scrap = Math.round(r.scrap * 1.5);
+    prog.scrap += r.scrap; prog.streak++;
+    if (!wasExpert && this.expertUnlocked()) r.unlocks.push('Modo EXPERTO desbloqueado');
     if (prog.streak % 3 === 0) { r.overload = true; const c = this.cores(); if (c < OVERFLOW) prog.cores = c + 1; }
     const total = this.totalStars();
     PAINTS.forEach((nm, i) => { if (PAINT_PRICE[i] < 0 && prevTotal < -PAINT_PRICE[i] && total >= -PAINT_PRICE[i]) { prog.paintsOwned |= 1 << i; r.unlocks.push('Pintura ' + nm + ' desbloqueada'); } });
@@ -231,7 +261,7 @@ const P = {
     this.save(); return r;
   },
   onFail(progress) { prog.streak = 0; const casi = progress >= .8; if (!casi) this.loseCore(); this.save(); return casi; },
-  awardFree(kills, score) { const s = Math.floor(kills / 2) + Math.floor(score / 400); prog.scrap += s; this.save(); return s; },
+  awardFree(kills, score) { const s = Math.floor(kills / 3) + Math.floor(score / 600); prog.scrap += s; this.save(); return s; },
   addScrap(n) { prog.scrap += n; this.save(); },
   today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); },
   yesterday() { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); },
@@ -240,7 +270,7 @@ const P = {
     if (!this.chestAvailable()) return 0;
     prog.chestStreak = prog.lastChestDay === this.yesterday() ? prog.chestStreak + 1 : 1;
     prog.lastChestDay = this.today();
-    const s = 30 + 10 * Math.min(prog.chestStreak - 1, 6); prog.scrap += s;
+    const s = 20 + 6 * Math.min(prog.chestStreak - 1, 6); prog.scrap += s;
     const c = this.cores(); if (c < OVERFLOW) prog.cores = c + 1; this.save(); return s;
   },
   hullUnlocked(i) { return i === 0 || this.starsOf(HULL_REQ[i]) > 0; },
@@ -256,14 +286,23 @@ const P = {
     prog.trail = i; this.save(); return 'Estela ' + TRAILS[i] + ' equipada';
   },
   tapUpgrade(i) {
-    if (prog.up[i] >= 3) return UPGRADES[i] + ' ya está al máximo';
-    const p = UPGRADE_PRICE[prog.up[i]]; if (prog.scrap < p) return 'Te faltan ' + (p - prog.scrap) + ' de chatarra';
+    if (prog.up[i] >= UP_MAX[i]) return UPGRADES[i] + ' ya está al máximo';
+    const p = upgradePrice(i, prog.up[i]); if (prog.scrap < p) return 'Te faltan ' + (p - prog.scrap) + ' de chatarra';
     prog.scrap -= p; prog.up[i]++; this.save(); return UPGRADES[i] + ' mejorado a nivel ' + prog.up[i];
   },
-  fireMul() { return 1 - .1 * prog.up[0]; },
-  armorSeconds() { return prog.up[1] === 0 ? 0 : 1 + 3 * prog.up[1]; },
-  magnetU() { return prog.up[2] === 0 ? 0 : 10 + 8 * prog.up[2]; },
-  luckMul() { return 1 - .12 * prog.up[3]; }
+  fireMul() { return 1 - .1 * prog.up[U_CANNON]; },
+  armorSeconds() { return prog.up[U_ARMOR] === 0 ? 0 : 1 + 3 * prog.up[U_ARMOR]; },
+  magnetU() { return prog.up[U_MAGNET] === 0 ? 0 : 10 + 8 * prog.up[U_MAGNET]; },
+  luckMul() { return 1 - .12 * prog.up[U_LUCK]; },
+  moveMul() { return 1 + .12 * prog.up[U_ENGINE]; },
+  dashCooldown() { return prog.up[U_DASH] === 0 ? 0 : 10 - 2 * prog.up[U_DASH]; },
+  damage() { return 1 + prog.up[U_POWER]; },
+  missileInterval() { return prog.up[U_MISSILE] === 0 ? 0 : 7.5 - 1.5 * prog.up[U_MISSILE]; },
+  regenInterval() { return prog.up[U_REGEN] === 0 ? 0 : 75 - 15 * prog.up[U_REGEN]; },
+  absorbCooldown() { return prog.up[U_ABSORB] === 0 ? 0 : 50 - 10 * prog.up[U_ABSORB]; },
+  durationMul() { return 1 + .25 * prog.up[U_DURATION]; },
+  droneInterval() { return prog.up[U_DRONE] === 0 ? 0 : .75 - .15 * prog.up[U_DRONE]; },
+  bombCooldown() { return prog.up[U_BOMB] === 0 ? 0 : 110 - 20 * prog.up[U_BOMB]; }
 };
 if (!P.hullUnlocked(prog.hull)) prog.hull = 0;
 
@@ -339,14 +378,15 @@ loadFaces();
 //  RÉCORDS: clasificación online (Google Apps Script) o, sin conexión, locales
 // =====================================================================
 const REC = {
-  KEYS: ['facil', 'normal', 'dificil'], MAX: 10, DEFAULT_URL: 'https://script.google.com/macros/s/AKfycbzfh_TxZWCefIgPWmMGJVAtsGrjHIKasIQqOqbxrEaQVS0CgegLUZQJnL3Oa7wwz9goSg/exec',
-  lists: store.get('rec_cache', [[], [], []]), loaded: false, busy: false, status: '', pending: store.get('rec_pending', []), online: false,
+  // listas del modo libre; desde la v3.0 el modo libre usa solo 'libre' (índice 3)
+  KEYS: ['facil', 'normal', 'dificil', 'libre'], FREE: 3, MAX: 10, DEFAULT_URL: 'https://script.google.com/macros/s/AKfycbzfh_TxZWCefIgPWmMGJVAtsGrjHIKasIQqOqbxrEaQVS0CgegLUZQJnL3Oa7wwz9goSg/exec',
+  lists: (() => { const l = store.get('rec_cache', []); while (l.length < 4) l.push([]); return l; })(), loaded: false, busy: false, status: '', pending: store.get('rec_pending', []), online: false,
   url() { return String(store.get('lb_url', '') || '').trim() || this.DEFAULT_URL; },
   hasServer() { const u = this.url(); return u.startsWith('https://') || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(u); },
   best(d) { const l = this.lists[d]; return l.length ? l[0].score : 0; },
   saveLocal() { store.set('rec_cache', this.lists); store.set('rec_pending', this.pending); },
   parse(o) {
-    const out = [[], [], []]; const rec = (o && (o.records || o)) || {};
+    const out = [[], [], [], []]; const rec = (o && (o.records || o)) || {};
     this.KEYS.forEach((k, d) => { (rec[k] || []).slice(0, this.MAX).forEach(x => out[d].push({ name: String(x.nombre || '???'), score: x.puntos | 0, level: (x.nivel | 0) || 1, kills: x.derribos | 0, date: x.ts || 0 })); });
     return out;
   },
@@ -371,30 +411,30 @@ const REC = {
     const rank = this.insertLocal(d, r); this.pending.push({ d, r }); this.saveLocal();
     return { ok: false, rank, msg: this.hasServer() ? 'Sin conexión: se enviará más tarde' : 'Guardado en este dispositivo (puesto #' + (rank + 1) + ')' };
   },
-  // ---- récord por nivel (AVENTURA), separado por dificultad ----
-  lb: (() => { const c = store.get('lv_cache2', null); return c && c.facil ? c : { facil: {}, normal: {}, dificil: {} }; })(),
-  top: (() => { const c = store.get('lv_top', null); return c && c.facil ? c : { facil: {}, normal: {}, dificil: {} }; })(),
+  // ---- récords de AVENTURA (v3.0): Top 3 por nivel y modo, con tiempo y golpes ----
+  AV_KEYS: ['normal', 'experto'],
+  av: (() => { const c = store.get('av_cache', null); return c && c.normal ? c : { normal: {}, experto: {} }; })(),
   lastRank: -1,
-  levelTop(d, n) { const t = (this.top[this.KEYS[d]] || {})[n]; if (t && t.length) return t; const b = this.levelRec(d, n); return b ? [b] : []; },
-  levelsLoaded: false, levelsBusy: false, serverOld: false, lvPending: store.get('lv_pending', []),
-  levelRec(d, n) { return (this.lb[this.KEYS[d]] || {})[n]; },
-  setLb(o) { this.lb = { facil: {}, normal: {}, dificil: {}, ...o.levelsByDiff }; this.top = { facil: {}, normal: {}, dificil: {}, ...(o.levelsTop || {}) }; this.levelsLoaded = true; store.set('lv_cache2', this.lb); store.set('lv_top', this.top); },
+  levelsLoaded: false, levelsBusy: false, serverOld: false, lvPending: store.get('av_pending', []),
+  levelTop(m, n) { return (this.av[this.AV_KEYS[m]] || {})[n] || []; },
+  levelRec(m, n) { return this.levelTop(m, n)[0]; },
+  setAv(o) { this.av = { normal: {}, experto: {}, ...o.aventura }; this.levelsLoaded = true; store.set('av_cache', this.av); },
   async refreshLevels() {
     if (!this.hasServer() || this.levelsBusy) return; this.levelsBusy = true;
-    try { const o = await this.get('action=levels'); if (!o.levelsByDiff) { this.serverOld = true; } else { this.serverOld = false; this.setLb(o); this.flushLevels(); } } catch (e) {}
+    try { const o = await this.get('action=aventura'); if (!o.aventura) { this.serverOld = true; } else { this.serverOld = false; this.setAv(o); this.flushLevels(); } } catch (e) {}
     this.levelsBusy = false;
   },
-  lq(n, d, name, score, stars, ts) { return 'action=addlevel&n=' + n + '&d=' + d + '&name=' + encodeURIComponent(name) + '&score=' + score + '&stars=' + stars + '&ts=' + ts; },
-  async submitLevel(n, d, name, score, stars) {
+  lq(n, m, name, score, stars, time10, hits, ts) { return 'action=addaventura&n=' + n + '&m=' + m + '&name=' + encodeURIComponent(name) + '&score=' + score + '&stars=' + stars + '&time=' + time10 + '&hits=' + hits + '&ts=' + ts; },
+  async submitLevel(n, m, name, score, stars, time10, hits) {
     const ts = Date.now();
     if (this.hasServer()) {
-      try { const o = await this.get(this.lq(n, d, name, score, stars, ts)); if (!o.ok) throw new Error(o.error); if (!o.levelsByDiff) { this.serverOld = true; throw new Error('servidor antiguo'); } this.serverOld = false; this.setLb(o); this.lastRank = typeof o.rank === 'number' ? o.rank : (o.record ? 0 : -1); return { ok: true, record: !!o.record, rank: this.lastRank, best: this.levelRec(d, n) }; } catch (e) {}
+      try { const o = await this.get(this.lq(n, m, name, score, stars, time10, hits, ts)); if (!o.aventura) { this.serverOld = true; throw new Error('servidor antiguo'); } if (!o.ok) throw new Error(o.error); this.serverOld = false; this.setAv(o); this.lastRank = typeof o.rank === 'number' ? o.rank : (o.record ? 0 : -1); return { ok: true, record: !!o.record, rank: this.lastRank, best: this.levelRec(m, n) }; } catch (e) {}
     }
-    this.lvPending.push({ n, d, name, score, stars, ts }); store.set('lv_pending', this.lvPending);
-    return { ok: false, record: false, best: this.levelRec(d, n) };
+    this.lvPending.push({ n, m, name, score, stars, time10, hits, ts }); store.set('av_pending', this.lvPending);
+    return { ok: false, record: false, best: this.levelRec(m, n) };
   },
   async flushLevels() {
-    while (this.hasServer() && this.lvPending.length) { const it = this.lvPending[0]; try { const o = await this.get(this.lq(it.n, it.d === undefined ? 1 : it.d, it.name, it.score, it.stars, it.ts)); if (!o.levelsByDiff) break; this.setLb(o); this.lvPending.shift(); store.set('lv_pending', this.lvPending); } catch (e) { break; } }
+    while (this.hasServer() && this.lvPending.length) { const it = this.lvPending[0]; try { const o = await this.get(this.lq(it.n, it.m || 0, it.name, it.score, it.stars, it.time10, it.hits, it.ts)); if (!o.aventura) break; this.setAv(o); this.lvPending.shift(); store.set('av_pending', this.lvPending); } catch (e) { break; } }
   },
   async flush() {
     if (!this.hasServer() || !this.pending.length) return;
@@ -411,17 +451,19 @@ let px = 0, py = 0, pvx = 0, tilt = 0, lastTx = 0, lastTy = 0, touching = false;
 let lives = 3, level = 1, combo = 0, kills = 0, score = 0, elapsed = 0, spawnT = 1, pickupT = 4, enemyT = 7, fireT = .3;
 let invul = 0, shieldT = 0, slowT = 0, gunT = 0, comboT = 0, shake = 0, flash = 0, bannerT = 0, overT = 0, banner = '';
 let newRecord = false, askedName = false, savedResult = false, highlightRank = -1, best = 0;
-let freePick = false, freePickT = 0;
+// mejoras del taller en partida y desglose de puntos al acabar un nivel
+let hitsTaken = 0, maxLives = 5, volley = 0, regenT = 0, absorbT = 0, absorbReady = false, dashCd = 0, lastTapT = -9, lastDx = 0, lastDy = -1;
+let missileT = 0, droneX = 0, droneY = 0, droneT = 0, bombCd = 0, endBase = 0, endSpeedBonus = 0, endCleanBonus = 0, endTime = 0;
 let helpScroll = 0, helpMax = 0, helpLastY = 0, helpDownY = 0;
 let recMode = 0, recScroll = 0, recMaxScroll = 0, recLastY = 0;
-let diff = store.get('diff', 1), aDiff = store.get('adiff', 1), recTab = 1, shipType = 0, uploadMsg = '', uploadColor = C_WHITE;
+let diff = 3, aDiff = P.expertUnlocked() ? Math.max(0, Math.min(1, store.get('amode', 0))) : 0, recTab = 0, upCat = 1, shipType = 0, uploadMsg = '', uploadColor = C_WHITE;
 let nearCount = 0, starsGot = 0, freeScrap = 0, bossDefeated = false, boss = null, portalsGot = 0, portalT = 0, mazeDist = 0, mazeTotal = 1, mazeSpeed = 0, cosmos = null;
 let cSpeed = 1, cSpawn = 1, cFire = 1, cBullet = 1, cEnemy = 1, cSpread = 6;
 let endT = 0, endWin = false, endCasi = false, endStars = 0, endProgress = 0, endMsg = '', endRew = null;
 let mapScroll = 0, mapLastY = 0, mapDownY = 0, mapDrag = false, mapInfo = -1, garageTab = 0, toast = '', toastT = 0, endLvMsg = '', endLvRecord = false;
 let bgGrad = null;
 
-function mkObj() { return { type: 0, hp: 0, maxHp: 0, face: -1, x: 0, y: 0, vx: 0, vy: 0, r: 0, w: 0, h: 0, rot: 0, vr: 0, t: 0, warn: 0, bx: 0, amp: 0, freq: 0, ty: 0, fireT: 0, flashT: 0, jawT: 0, blinkPh: 0, near: false, nearDone: false, dead: false, shape: null }; }
+function mkObj() { return { dmg: 1, pierce: 0, lastHit: null, missile: false, target: null, type: 0, hp: 0, maxHp: 0, face: -1, x: 0, y: 0, vx: 0, vy: 0, r: 0, w: 0, h: 0, rot: 0, vr: 0, t: 0, warn: 0, bx: 0, amp: 0, freq: 0, ty: 0, fireT: 0, flashT: 0, jawT: 0, blinkPh: 0, near: false, nearDone: false, dead: false, shape: null }; }
 
 function resize() {
   const vw = window.innerWidth, vh = window.innerHeight;
@@ -450,29 +492,32 @@ function startGame() {
   objs = []; pickups = []; bullets = []; ebullets = []; parts = []; texts = []; debris = [];
   score = 0; elapsed = 0; level = 1;
   mode = MODE_FREE; def = null; boss = null; bossDefeated = false; nearCount = starsGot = freeScrap = portalsGot = 0; mazeDist = 0; mazeTotal = 1;
-  cSpeed = D_SPEED[diff]; cSpawn = D_SPAWN[diff]; cFire = D_FIRE[diff]; cBullet = D_BULLET[diff]; cEnemy = D_ENEMY[diff]; cSpread = D_SPREAD_LVL[diff];
-  lives = D_LIVES[diff]; shipType = prog.hull === 4 ? 0 : prog.hull; uploadMsg = '';
+  applyFreeRamp();
+  lives = FREE_LIVES + prog.up[U_EXTRA]; maxLives = FREE_MAXLIVES + prog.up[U_EXTRA]; shipType = prog.hull === 4 ? 0 : prog.hull; uploadMsg = '';
   combo = 0; kills = 0; invul = 1.5; shieldT = slowT = gunT = 0; shieldT = P.armorSeconds();
-  spawnT = 1; pickupT = 4; enemyT = 7; fireT = .3; px = W / 2; py = H * .8; flash = shake = 0;
+  hitsTaken = 0; volley = 0; regenT = 0; absorbReady = P.absorbCooldown() > 0; absorbT = 0; dashCd = 0; lastTapT = -9;
+  missileT = P.missileInterval(); droneT = .5; bombCd = 0; endBase = endSpeedBonus = endCleanBonus = 0;
+  spawnT = 1; pickupT = 4; enemyT = 7; fireT = .3; px = W / 2; py = H * .8; droneX = px - pr * 2.4; droneY = py + pr; flash = shake = 0;
   newRecord = askedName = savedResult = false; highlightRank = -1; touching = false;
   banner = '¡ESQUIVA!'; bannerT = 1.5; state = PLAYING; updateBg(); Sfx.play(Sfx.START);
 }
-function applyDef(d) { def = d; level = d.tier; lives = d.hits; cSpeed = d.speed; cSpawn = d.spawn; cFire = d.fire; cBullet = d.bullet; cEnemy = d.enemy; cSpread = d.n >= 20 ? 4 : 6; bannerT = 2.2; updateBg(); }
-const A_SCRAP = [.7, 1, 1.5];
-function applyAdvDiff() {
-  const a = aDiff; cSpeed *= D_SPEED[a]; cSpawn *= D_SPAWN[a]; cFire *= D_FIRE[a]; cBullet *= D_BULLET[a]; cEnemy *= D_ENEMY[a];
-  if (def.hits === 3) lives = a === 0 ? 5 : 3;
-  if (def.timeLimit > 0) def.timeLimit = Math.round(def.timeLimit * (a === 0 ? 1.25 : a === 2 ? .9 : 1));
-  if (def.bossHp > 0) def.bossHp = Math.round(def.bossHp * (a === 0 ? .75 : a === 2 ? 1.25 : 1));
+function applyDef(d) { def = d; level = d.tier; lives = d.hits; cSpeed = d.speed; cSpawn = d.spawn; cFire = d.fire; cBullet = d.bullet; cEnemy = d.enemy; cSpread = d.n >= 40 ? 4 : 6; bannerT = 2.2; updateBg(); }
+// modo libre (v3.0): empieza fácil y se endurece solo hasta el nivel 13
+const FREE_LEVEL_T = 20, FREE_START = [.8, 1.3, 1.4, .8, 1.3], FREE_END = [1.2, .8, .75, 1.15, .8], FREE_LIVES = 3, FREE_MAXLIVES = 5;
+function applyFreeRamp() {
+  const t = Math.min(1, (level - 1) / 12);
+  cSpeed = lerp(FREE_START[0], FREE_END[0], t); cSpawn = lerp(FREE_START[1], FREE_END[1], t); cFire = lerp(FREE_START[2], FREE_END[2], t);
+  cBullet = lerp(FREE_START[3], FREE_END[3], t); cEnemy = lerp(FREE_START[4], FREE_END[4], t); cSpread = 6;
 }
-function startLevel(n) { startGame(); mode = MODE_LEVEL; applyDef(levelDef(n)); applyAdvDiff(); banner = 'NIVEL ' + n; if (def.noGun) { banner = '¡SOLO ESQUIVA!'; bannerT = 3.2; } if (def.obj === OBJ_PORTAL) { banner = '¡PORTALES!'; portalT = 1.2; cSpawn *= 1.4; } if (def.obj === OBJ_MAZE) { banner = '¡LABERINTO!'; buildMaze(); } if (def.obj === OBJ_BOSS) { spawnBoss(); cSpawn *= 1.6; banner = '¡JEFE!'; } }
-function startRecharge() { P.startRecharge(); startGame(); mode = MODE_RECHARGE; applyDef(rechargeDef()); banner = 'RETO DE RECARGA'; bannerT = 3.2; }
+function startLevel(n) { startGame(); mode = MODE_LEVEL; applyDef(levelDef(n, aDiff)); if (def.hits > 1) lives = def.hits + prog.up[U_EXTRA]; maxLives = lives; banner = 'NIVEL ' + n; if (def.noGun) { banner = '¡SOLO ESQUIVA!'; bannerT = 3.2; } if (def.obj === OBJ_PORTAL) { banner = '¡PORTALES!'; portalT = 1.2; cSpawn *= 1.4; } if (def.obj === OBJ_MAZE) { banner = '¡LABERINTO!'; buildMaze(); } if (def.obj === OBJ_BOSS) { spawnBoss(); cSpawn *= 1.6; banner = '¡JEFE!'; } }
+function startRecharge() { P.startRecharge(); startGame(); mode = MODE_RECHARGE; applyDef(rechargeDef()); maxLives = lives; absorbReady = false; banner = 'RETO DE RECARGA'; bannerT = 3.2; }
 function clampScroll(v) { return Math.max(0, Math.min((LEVELS - 1) * U * 20 - H * .5, v)); }
 function openMap() {
   objs = []; pickups = []; bullets = []; ebullets = []; boss = null; mode = MODE_FREE; def = null; level = 1; updateBg();
-  state = MAP; mapInfo = -1; mapScroll = clampScroll((P.maxUnlocked() - 1) * U * 20 - H * .3); REC.refreshLevels();
+  if (!P.expertUnlocked()) aDiff = 0;
+  state = MAP; mapInfo = -1; mapScroll = clampScroll((P.maxUnlocked(aDiff) - 1) * U * 20 - H * .3); REC.refreshLevels();
 }
-function goMenu() { freePick = false; mode = MODE_FREE; def = null; boss = null; state = MENU; objs = []; pickups = []; bullets = []; ebullets = []; level = 1; slowT = 0; updateBg(); }
+function goMenu() { mode = MODE_FREE; def = null; boss = null; state = MENU; objs = []; pickups = []; bullets = []; ebullets = []; level = 1; slowT = 0; updateBg(); }
 function noGun() { return mode !== MODE_FREE && def && def.noGun; }
 function pauseIfPlaying() { if (state === PLAYING) { state = PAUSED; touching = false; } }
 function objectiveProgress() {
@@ -490,23 +535,31 @@ function checkObjective() {
 function levelWin() {
   state = LEVEL_END; endT = 0; endWin = true; touching = false;
   endStars = Math.max(1, Math.min(3, def.hits === 1 ? 3 : lives)); endRew = null;
-  endLvMsg = ''; endLvRecord = false;
-  if (mode === MODE_LEVEL) { endRew = P.onWin(def.n, endStars, A_SCRAP[aDiff]); sendLevelRecord(def.n, Math.floor(score), endStars); } else P.addCores(1, false);
+  endLvMsg = ''; endLvRecord = false; endTime = elapsed; endBase = Math.floor(score); endSpeedBonus = endCleanBonus = 0;
+  if (mode === MODE_LEVEL) {
+    // bonus por rapidez (niveles con límite de tiempo y jefes) y por no recibir golpes
+    const tierMul = (1 + def.tier * .2) * (aDiff === M_EXPERT ? 1.5 : 1), limit = def.obj === OBJ_BOSS ? bossPar(def) : def.timeLimit;
+    if (limit > 0 && elapsed < limit) endSpeedBonus = Math.round((limit - elapsed) * 30 * tierMul);
+    if (hitsTaken === 0) endCleanBonus = Math.round(500 * tierMul);
+    score += endSpeedBonus + endCleanBonus;
+    endRew = P.onWin(def.n, endStars, aDiff); sendLevelRecord(def.n, Math.floor(score), endStars);
+  } else P.addCores(1, false);
   for (let k = 0; k < 4; k++) explode(W * (.2 + .2 * k), H * .35, k % 2 === 0 ? C_YELLOW : C_CYAN, 35);
   Sfx.play(Sfx.LEVEL); vibrate(60);
 }
 function myName() { return store.get('lastName', ''); }
 function fmtPts(v) { return String(Math.floor(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function fmtTime(s) { const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); }
 function sendLevelRecord(n, pts, stars) {
   if (!REC.hasServer()) return;
-  const ad = aDiff, prev = REC.levelRec(ad, n);
+  const ad = aDiff, prev = REC.levelRec(ad, n), t10 = Math.max(1, Math.round(endTime * 10)), hits = hitsTaken;
   const go = async name => {
     endLvMsg = 'Comprobando récord del nivel…';
-    const r = await REC.submitLevel(n, ad, name, pts, stars);
-    if (!r.ok) endLvMsg = REC.serverOld ? 'Servidor sin récords por nivel: actualiza Code.gs' : 'Sin conexión: el récord se enviará luego';
-    else if (r.record) { endLvRecord = true; endLvMsg = (prev ? '¡NUEVO RÉCORD' : '¡PRIMER RÉCORD') + ' EN ' + DIFF_NAMES[ad] + '!'; Sfx.play(Sfx.COIN); explode(W / 2, H * .48, C_YELLOW, 40); }
-    else if (r.rank > 0) { endLvMsg = '¡PODIO! ' + (r.rank + 1) + 'º del nivel en ' + DIFF_NAMES[ad]; Sfx.play(Sfx.COIN); }
-    else if (r.best) endLvMsg = 'Récord (' + DIFF_NAMES[ad] + '): ' + fmtPts(r.best.puntos) + ' · ' + r.best.nombre;
+    const r = await REC.submitLevel(n, ad, name, pts, stars, t10, hits);
+    if (!r.ok) endLvMsg = REC.serverOld ? 'Servidor antiguo: actualiza Code.gs (v3.0)' : 'Sin conexión: el récord se enviará luego';
+    else if (r.record) { endLvRecord = true; endLvMsg = (prev ? '¡NUEVO RÉCORD' : '¡PRIMER RÉCORD') + (ad === M_EXPERT ? ' EXPERTO!' : ' DEL NIVEL!'); Sfx.play(Sfx.COIN); explode(W / 2, H * .48, C_YELLOW, 40); }
+    else if (r.rank > 0) { endLvMsg = '¡PODIO! ' + (r.rank + 1) + 'º del nivel' + (ad === M_EXPERT ? ' (EXPERTO)' : ''); Sfx.play(Sfx.COIN); }
+    else if (r.best) endLvMsg = 'Récord: ' + fmtPts(r.best.puntos) + ' · ' + r.best.nombre + ' · ' + fmtTime(r.best.tiempo || 0);
   };
   if (!myName()) dialog('Récords por nivel', '¿Con qué nombre quieres aparecer en los récords?', [{ id: 'n', label: 'Tu nombre', value: '', max: 12 }], 'GUARDAR', v => { const nm = (v.n || '').trim().toUpperCase() || 'JUGADOR'; store.set('lastName', nm); go(nm); });
   else go(myName());
@@ -526,7 +579,6 @@ function handleBack() {
   if (state === PLAYING) { pauseIfPlaying(); return; }
   if (state === PAUSED && mode !== MODE_FREE) { abandonLevel(); return; }
   if (state === MAP && mapInfo > 0) { mapInfo = -1; return; }
-  if (state === MENU && freePick) { freePick = false; return; }
   if (state === LEVEL_END) { openMap(); return; }
   if (state !== MENU) goMenu();
 }
@@ -535,7 +587,7 @@ function handleBack() {
 //  ACTUALIZACIÓN
 // =====================================================================
 function update(dt) {
-  clock += dt; freePickT += dt;
+  clock += dt;
   if (state !== OVER) best = REC.best(diff);
   if (state === PAUSED) return;
   const edt = dt * ((slowT > 0 && state === PLAYING) ? .45 : 1);
@@ -584,13 +636,13 @@ function randomFaceAny() { const ok = faces.list.filter(f => f.ready); return ok
 
 function updateGame(dt, edt) {
   elapsed += dt; score += dt * 10 * level; toastT = Math.max(0, toastT - dt);
-  const nl = mode === MODE_FREE ? 1 + Math.floor(elapsed / D_LEVEL_T[diff]) : level;
+  const nl = mode === MODE_FREE ? 1 + Math.floor(elapsed / FREE_LEVEL_T) : level;
   if (nl > level) {
-    level = nl; banner = 'NIVEL ' + level; bannerT = 2; Sfx.play(Sfx.LEVEL); updateBg();
+    level = nl; applyFreeRamp(); banner = 'NIVEL ' + level; bannerT = 2; Sfx.play(Sfx.LEVEL); updateBg();
     if (prog.hull === 4) { const ns = Math.min(3, Math.floor((level - 1) / 3)); if (ns > shipType) { shipType = ns; banner = '¡' + SHIP_NAMES[ns] + '!'; addText('NAVE MEJORADA', W / 2, H * .45 + U * 8, SHIP_COLORS[ns], U * 5); explode(px, py, SHIP_COLORS[ns], 40); Sfx.play(Sfx.POWER); } }
-    if (level % 3 === 1 && lives < D_MAXLIVES[diff]) { lives++; addText('+1 VIDA', W / 2, H * .45, C_RED, U * 6); }
+    if (level % 3 === 1 && lives < maxLives) { lives++; addText('+1 VIDA', W / 2, H * .45, C_RED, U * 6); }
   }
-  invul = Math.max(0, invul - dt); shieldT = Math.max(0, shieldT - dt); slowT = Math.max(0, slowT - dt); gunT = Math.max(0, gunT - dt);
+  invul = Math.max(0, invul - dt); updateUpgrades(dt); shieldT = Math.max(0, shieldT - dt); slowT = Math.max(0, slowT - dt); gunT = Math.max(0, gunT - dt);
   bannerT = Math.max(0, bannerT - dt); comboT -= dt; if (comboT <= 0) combo = 0;
   const target = Math.max(-25, Math.min(25, pvx * 1.5 / U)); tilt += (target - tilt) * Math.min(1, dt * 12); pvx = 0;
   const speed = Math.min(H * .95, H * (.30 + (level - 1) * .05)) * cSpeed;
@@ -600,7 +652,7 @@ function updateGame(dt, edt) {
   spawnT -= edt;
   if (spawnT <= 0 && !maze) { const extra = spawnObstacle(speed); const interval = Math.max(.22, .9 - (level - 1) * .07) * cSpawn; spawnT = interval * (.6 + rnd() * .8) + extra; }
   pickupT -= dt;
-  if (pickupT <= 0 && !maze) { spawnPickup(rnd() * (W - U * 20) + U * 10, -U * 4, speed); pickupT = (4 + rnd() * 3.5) * P.luckMul() * (mode !== MODE_FREE && def.obj === OBJ_STARS ? .4 : 1); }
+  if (pickupT <= 0 && !maze) { spawnPickup(rnd() * (W - U * 20) + U * 10, -U * 4, speed); pickupT = (6.5 + rnd() * 5.5) * P.luckMul() * (mode !== MODE_FREE && def.obj === OBJ_STARS ? .4 : 1); }
   enemyT -= edt;
   if (enemyT <= 0 && !maze) { let alive = 0; for (const o of objs) if (o.type === ENEMY) alive++; if (alive < 1 + Math.floor(level / 3) && !boss) spawnEnemy(); enemyT = Math.max(2.8, 8.5 - level * .6) * (.7 + rnd() * .6) * cEnemy; }
   fireT -= dt;
@@ -611,19 +663,25 @@ function updateGame(dt, edt) {
     else if (shipType === 3) { addBullet(px, py - pr * 1.3, 0); addBullet(px - pr * .5, py - pr, -U * 12); addBullet(px + pr * .5, py - pr, U * 12); }
     else addBullet(px, py - pr * 1.3, 0);
     if (gunT > 0) { addBullet(px - pr * .6, py - pr * .6, -U * 22); addBullet(px + pr * .6, py - pr * .6, U * 22); }
+    // DISPARO DOBLE: cañones extra (nivel 1 en ráfagas alternas, nivel 2 en todas)
+    volley++; const dbl = prog.up[U_DOUBLE];
+    if (dbl >= 2 || (dbl === 1 && volley % 2 === 0)) { addBullet(px - pr * .95, py - pr * .4, 0); addBullet(px + pr * .95, py - pr * .4, 0); }
     Sfx.play(Sfx.SHOOT);
   }
   for (let i = bullets.length - 1; i >= 0; i--) {
-    const b = bullets[i]; b.x += b.vx * dt; b.y += b.vy * dt;
-    if (b.y < -U * 5 || b.dead) { bullets.splice(i, 1); continue; }
+    const b = bullets[i]; if (b.missile) steerMissile(b, dt); b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt;
+    if (b.y < -U * 5 || b.dead || b.y > H + U * 5 || b.x < -U * 10 || b.x > W + U * 10 || b.t > 4) { bullets.splice(i, 1); continue; }
     for (const o of objs) {
       if (o.dead || o.type === PORTAL) continue;
       if (o.type === WALL || o.type === LASER || o.type === MAZE) {
         if (o.type === LASER && o.warn > 0) continue;
         if (Math.abs(b.x - o.x) < o.w / 2 + b.r && Math.abs(b.y - o.y) < o.h / 2 + b.r) { b.dead = true; spark(b.x, b.y, colorOf(o), 4); break; }
-      } else if (dist(b.x, b.y, o.x, o.y) < o.r + b.r) {
-        b.dead = true; o.hp--; o.flashT = .08;
-        spark(b.x, b.y, colorOf(o), 5); if (o.hp <= 0) kill(o); break;
+      } else if (o !== b.lastHit && dist(b.x, b.y, o.x, o.y) < o.r + b.r) {
+        // LÁSER PERFORANTE: la bala sigue tras atravesar (no a jefes)
+        if (b.pierce > 0 && o.type !== BOSS) { b.pierce--; b.lastHit = o; } else b.dead = true;
+        o.hp -= b.dmg; o.flashT = .08;
+        spark(b.x, b.y, colorOf(o), b.missile ? 14 : 5); if (b.missile) explode(b.x, b.y, C_ORANGE, 12);
+        if (o.hp <= 0) kill(o); break;
       }
     }
   }
@@ -637,6 +695,52 @@ function updateGame(dt, edt) {
   }
   checkObjective();
 }
+
+// mejoras del taller que actúan durante la partida
+function updateUpgrades(dt) {
+  const perfect = def && def.hits === 1;
+  const ri = P.regenInterval();
+  if (ri > 0 && !perfect && lives < maxLives) { regenT += dt; if (regenT >= ri) { regenT = 0; lives++; addText('+1 ESCUDO', px, py - pr * 2.5, C_GREEN, U * 4); Sfx.play(Sfx.POWER); } } else regenT = 0;
+  if (!absorbReady && P.absorbCooldown() > 0 && mode !== MODE_RECHARGE) { absorbT -= dt; if (absorbT <= 0) { absorbReady = true; spark(px, py, C_ORANGE, 10); } }
+  dashCd = Math.max(0, dashCd - dt); bombCd = Math.max(0, bombCd - dt);
+  const mi = P.missileInterval();
+  if (mi > 0 && !noGun()) {
+    missileT -= dt;
+    if (missileT <= 0) {
+      const tg = nearestTarget(px, py);
+      if (tg) { const m = mkObj(); m.missile = true; m.x = px; m.y = py - pr; m.vx = (rnd() < .5 ? 1 : -1) * U * 30; m.vy = -H * .5; m.r = U * 1.4; m.dmg = 3 + prog.up[U_POWER]; m.target = tg; bullets.push(m); Sfx.play(Sfx.ENEMY_SHOT); missileT = mi; }
+      else missileT = .5;
+    }
+  }
+  const di = P.droneInterval();
+  if (di > 0) {
+    const tx = px - pr * 2.4, ty = py + pr * .6 + Math.sin(clock * 3) * U;
+    droneX += (tx - droneX) * Math.min(1, dt * 6); droneY += (ty - droneY) * Math.min(1, dt * 6);
+    droneT -= dt;
+    if (droneT <= 0 && !noGun()) { droneT = di; const b = mkObj(); b.x = droneX; b.y = droneY - U * 2; b.vy = -H * 1.3; b.r = U * .7; b.dmg = 1; bullets.push(b); }
+  }
+}
+function nearestTarget(x, y) {
+  let best = null, bd = 1e9;
+  for (const o of objs) { if (o.dead || o.y < 0 || o.type === PORTAL || o.type === MAZE || o.type === WALL || o.type === LASER) continue; const d = dist(x, y, o.x, o.y); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function steerMissile(b, dt) {
+  if (!b.target || b.target.dead || objs.indexOf(b.target) < 0) b.target = nearestTarget(b.x, b.y);
+  const sp = H * .95;
+  if (b.target) { const dx = b.target.x - b.x, dy = b.target.y - b.y, d = Math.max(1, Math.hypot(dx, dy)); b.vx += (dx / d * sp - b.vx) * Math.min(1, dt * 5); b.vy += (dy / d * sp - b.vy) * Math.min(1, dt * 5); }
+  if (parts.length < 500 && rnd() < .7) parts.push({ x: b.x, y: b.y, vx: -b.vx * .1, vy: -b.vy * .1, life: .3, max: .3, size: U * .6, color: C_ORANGE });
+}
+// ESQUIVA RÁPIDA: impulso invulnerable en la dirección del último movimiento
+function dash() {
+  const d = Math.hypot(lastDx, lastDy), dx = d < .01 ? 0 : lastDx / d, dy = d < .01 ? -1 : lastDy / d;
+  for (let k = 0; k < 8; k++) spark(px - dx * k * U * 2, py - dy * k * U * 2, paintColor(prog.paint), 2);
+  px += dx * U * 16; py += dy * U * 16; clampPlayer();
+  invul = Math.max(invul, .45); dashCd = P.dashCooldown();
+  addText('¡ESQUIVA!', px, py - pr * 2.5, C_CYAN, U * 3.6); Sfx.play(Sfx.NEAR);
+}
+function bombBtn() { return [U * 9, H - U * 10, U * 6]; }
+function dashIcon() { return [W - U * 9, H - U * 10, U * 5]; }
 
 function updateObj(o, dt) {
   o.t += dt; o.flashT = Math.max(0, o.flashT - dt); o.jawT = Math.max(0, o.jawT - dt);
@@ -688,7 +792,8 @@ function hit(o) {
   const solid = o.type === WALL || o.type === LASER || o.type === BOSS || o.type === MAZE;
   if (o.fam) o.fam.spoiled = true;
   if (shieldT > 0) { shieldT = 0; invul = .8; explode(px, py, C_CYAN, 30); if (!solid) o.dead = true; Sfx.play(Sfx.SHIELD); addText('¡ESCUDO!', px, py - pr * 2.5, C_CYAN, U * 4.5); return; }
-  lives--; combo = 0; invul = 2; shake = U * 3; flash = .5; vibrate(150); explode(px, py, C_CYAN, 40);
+  if (absorbReady) { absorbReady = false; absorbT = P.absorbCooldown(); invul = 1; explode(px, py, C_ORANGE, 25); if (!solid) o.dead = true; Sfx.play(Sfx.SHIELD); addText('¡ABSORBIDO!', px, py - pr * 2.5, C_ORANGE, U * 4.2); return; }
+  lives--; hitsTaken++; combo = 0; invul = 2; shake = U * 3; flash = .5; vibrate(150); explode(px, py, C_CYAN, 40);
   if (!solid) { o.dead = true; explode(o.x, o.y, colorOf(o), 25); }
   Sfx.play(Sfx.HIT);
   if (lives <= 0) gameOver();
@@ -700,15 +805,15 @@ function kill(o) {
   addText('+' + pts, o.x, o.y, colorOf(o), U * 3.6); explode(o.x, o.y, colorOf(o), o.type === ENEMY ? 45 : 22); Sfx.play(Sfx.EXPLODE);
   const fi = faceOf(o);
   if (fi) { explode(o.x, o.y, fi.skin, 20); for (let k = 0; k < 2; k++) debris.push({ face: fi, top: k === 0, x: o.x, y: o.y, r: o.r, rot: o.rot, vx: (k === 0 ? -1 : 1) * U * (15 + rnd() * 15), vy: -U * (25 + rnd() * 20) * (k === 0 ? 1.2 : .7), vr: (k === 0 ? -1 : 1) * (200 + rnd() * 200), life: .9 }); }
-  if (o.type === ENEMY) { shake = Math.max(shake, U * 1.2); if (rnd() < .4) spawnPickup(o.x, o.y, H * .35); else if (rnd() < .6) dropScrap(o.x, o.y); }
-  if (o.type === HUNTER && rnd() < .25) dropScrap(o.x, o.y);
+  if (o.type === ENEMY) { shake = Math.max(shake, U * 1.2); if (rnd() < .25) spawnPickup(o.x, o.y, H * .35); else if (rnd() < .35) dropScrap(o.x, o.y); }
+  if (o.type === HUNTER && rnd() < .12) dropScrap(o.x, o.y);
   if (o.type === BOSS) {
     bossDefeated = true; boss = null; flash = 1; shake = U * 4; vibrate(500);
     for (let k = 0; k < 6; k++) explode(o.x + (rnd() - .5) * o.r * 2, o.y + (rnd() - .5) * o.r * 2, k % 2 === 0 ? C_ORANGE : C_YELLOW, 40);
-    for (let k = 0; k < 6; k++) dropScrap(o.x + (k - 2.5) * U * 5, o.y);
+    for (let k = 0; k < 4; k++) dropScrap(o.x + (k - 1.5) * U * 5, o.y);
     ebullets = []; Sfx.play(Sfx.BOMB);
   }
-  if (o.fam) { o.fam.left--; if (o.fam.left <= 0 && !o.fam.spoiled) { const b = 150 * level; score += b; P.addScrap(2); addText('¡ROCA PULVERIZADA! +' + b, o.x, o.y - U * 6, C_ORANGE, U * 4.2); explode(o.x, o.y, C_YELLOW, 30); Sfx.play(Sfx.COIN); } }
+  if (o.fam) { o.fam.left--; if (o.fam.left <= 0 && !o.fam.spoiled) { const b = 150 * level; score += b; P.addScrap(1); addText('¡ROCA PULVERIZADA! +' + b, o.x, o.y - U * 6, C_ORANGE, U * 4.2); explode(o.x, o.y, C_YELLOW, 30); Sfx.play(Sfx.COIN); } }
   if (o.type === METEOR && o.r > U * 6.5) { const fam = { left: 2, spoiled: false }; for (let s = -1; s <= 1; s += 2) { const m = makeMeteor(o.r * .5, o.x + s * o.r * .3, o.y, o.vy * 1.1); m.vx = s * U * 18; m.fam = fam; objs.push(m); } }
 }
 function smoke(x, y) { if (parts.length > 560) return; const l = .5 + rnd() * .3; parts.push({ x, y, vx: (rnd() - .5) * U * 4, vy: -U * (8 + rnd() * 6), life: l, max: l, size: U * (.6 + rnd() * .6), color: 0x88D0D4DC }); }
@@ -751,9 +856,9 @@ function collect(p) {
   switch (p.type) {
     case P_SCRAP: P.addScrap(3); addText('+3 chatarra', p.x, p.y, C_SILVER, U * 3.6); Sfx.play(Sfx.NEAR); break;
     case P_STAR: { starsGot++; const pts = 50 * level; score += pts; addText('+' + pts, p.x, p.y, C_YELLOW, U * 4.5); Sfx.play(Sfx.COIN); break; }
-    case P_SHIELD: shieldT = 8; addText('ESCUDO', p.x, p.y, C_CYAN, U * 4.5); Sfx.play(Sfx.POWER); break;
-    case P_SLOW: slowT = 5; addText('CÁMARA LENTA', p.x, p.y, C_PURPLE, U * 4.5); Sfx.play(Sfx.POWER); break;
-    case P_GUN: gunT = 8; addText('TRIPLE DISPARO', p.x, p.y, C_LIME, U * 4.5); Sfx.play(Sfx.POWER); break;
+    case P_SHIELD: shieldT = 8 * P.durationMul(); addText('ESCUDO', p.x, p.y, C_CYAN, U * 4.5); Sfx.play(Sfx.POWER); break;
+    case P_SLOW: slowT = 5 * P.durationMul(); addText('CÁMARA LENTA', p.x, p.y, C_PURPLE, U * 4.5); Sfx.play(Sfx.POWER); break;
+    case P_GUN: gunT = 8 * P.durationMul(); addText('TRIPLE DISPARO', p.x, p.y, C_LIME, U * 4.5); Sfx.play(Sfx.POWER); break;
     default: bomb();
   }
   spark(p.x, p.y, pickupColor(p.type), 14);
@@ -822,10 +927,15 @@ function enemyShoot(o) {
   for (let k = 0; k < n; k++) addEBullet(o.x, o.y + o.r * .6, Math.atan2(dy, dx) + (k - (n - 1) / 2) * .25, sp);
   Sfx.play(Sfx.ENEMY_SHOT);
 }
-function addBullet(x, y, vx) { const b = mkObj(); b.x = x; b.y = y; b.vx = vx; b.vy = -H * 1.4; b.r = U * .9; bullets.push(b); }
+function addBullet(x, y, vx) { const b = mkObj(); b.x = x; b.y = y; b.vx = vx; b.vy = -H * 1.4; b.r = U * .9; b.dmg = P.damage(); b.pierce = prog.up[U_PIERCE]; bullets.push(b); }
 function spawnPickup(x, y, speed) {
   const p = mkObj(), r = rnd();
   p.type = r < .40 ? P_STAR : r < .55 ? P_SHIELD : r < .67 ? P_SLOW : r < .80 ? P_BOMB : P_GUN;
+  // algunos power-ups solo aparecen en niveles avanzados
+  const stage = mode === MODE_FREE ? level : def && def.n > 0 ? 1 + Math.floor((def.n - 1) / 5) : 3;
+  if (p.type === P_SLOW && stage < 2) p.type = P_STAR;
+  if (p.type === P_GUN && stage < 3) p.type = P_SHIELD;
+  if (p.type === P_BOMB && stage < 5) p.type = P_STAR;
   if (p.type === P_SHIELD && shieldT > 0) p.type = P_STAR;
   if (p.type === P_GUN && noGun()) p.type = P_SHIELD;
   if (mode !== MODE_FREE && def && def.obj === OBJ_STARS && rnd() < .6) p.type = P_STAR;
@@ -1030,10 +1140,20 @@ function drawObj(o) {
   ctx.restore();
 }
 function drawBullet(b) {
+  if (b.missile) {
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
+    circle(0, 0, b.r * 2.2, withAlpha(C_ORANGE, .35)); polyPath([0, -b.r * 2.4, b.r, b.r * 1.6, -b.r, b.r * 1.6]); fillC(C_ORANGE); ctx.fill(); circle(0, b.r * 1.6, b.r * .6, C_YELLOW);
+    ctx.restore(); return;
+  }
+  if (b.pierce > 0) { rrPath(b.x - b.r * 1.8, b.y - b.r * 5, b.x + b.r * 1.8, b.y + b.r * 4, b.r * 2); fillC(withAlpha(C_MAGENTA, .35)); ctx.fill(); }
   const c = gunT > 0 ? C_LIME : C_CYAN;
   rrPath(b.x - b.r * 1.8, b.y - b.r * 4, b.x + b.r * 1.8, b.y + b.r * 4, b.r * 2); fillC(withAlpha(c, .3)); ctx.fill();
   rrPath(b.x - b.r * .8, b.y - b.r * 3, b.x + b.r * .8, b.y + b.r * 3, b.r); fillC(c); ctx.fill();
   rrPath(b.x - b.r * .35, b.y - b.r * 2.4, b.x + b.r * .35, b.y + b.r * 1.5, b.r * .35); fillC(C_WHITE); ctx.fill();
+}
+function drawDrone(x, y) {
+  const s = U * 1.8; glowCircle(x, y, s * 1.3, C_LIME, U * .25, .5);
+  polyPath([x, y - s, x + s, y, x, y + s, x - s, y]); fillC(0xFF1A2A10); ctx.fill(); strokeC(C_LIME, U * .4); ctx.stroke(); circle(x, y, s * .35, C_LIME);
 }
 function drawEnemyBullet(b) { const p = 1 + .2 * Math.sin(b.t * 20); circle(b.x, b.y, b.r * 2 * p, withAlpha(C_MAGENTA, .3)); circle(b.x, b.y, b.r, C_MAGENTA); circle(b.x, b.y, b.r * .45, C_WHITE); }
 function drawGear(x, y, r, col) {
@@ -1108,6 +1228,8 @@ function render() {
     const visible = invul <= 0 || state !== PLAYING || Math.floor(invul * 12) % 2 === 0;
     if (visible) drawShip(px, py, pr, state === PLAYING ? tilt : Math.sin(clock * 1.3) * 8);
     if ((state === PLAYING || state === PAUSED) && noGun()) drawNoGun(px + pr * 1.7, py - pr * 1.5, U * 1.6);
+    if ((state === PLAYING || state === PAUSED) && absorbReady) glowCircle(px, py, pr * 1.55, C_ORANGE, U * .25, .45 + .2 * Math.sin(clock * 4));
+    if ((state === PLAYING || state === PAUSED) && P.droneInterval() > 0) drawDrone(droneX, droneY);
     if (shieldT > 0 && state !== MENU && state !== RECORDS) glowCircle(px, py, pr * 1.9 + Math.sin(clock * 8) * U * .3, C_CYAN, U * .4, shieldT < 2 ? (Math.floor(shieldT * 8) % 2 === 0 ? .3 : .9) : .9);
   }
   for (const d of debris) drawDebris(d);
@@ -1131,14 +1253,30 @@ function render() {
 function drawHud() {
   glowText(String(Math.floor(score)), U * 4, U * 10, U * 7, C_WHITE, 1, 'left');
   glowText(mode === MODE_FREE ? 'NIVEL ' + level : mode === MODE_RECHARGE ? 'RECARGA' : 'NIVEL ' + def.n, U * 4, U * 15.5, U * 3.4, C_CYAN, 1, 'left');
-  if (mode === MODE_FREE) text(DIFF_NAMES[diff] + ' · RÉCORD ' + Math.max(best, Math.floor(score)), U * 4, U * 19.5, U * 2.8, 0xAAFFFFFF, 'left');
+  if (mode === MODE_FREE) text('RÉCORD ' + Math.max(best, Math.floor(score)), U * 4, U * 19.5, U * 2.8, 0xAAFFFFFF, 'left');
+  else if (mode === MODE_LEVEL) text(fmtTime(elapsed) + (aDiff === M_EXPERT ? ' · EXPERTO' : ''), U * 4, U * 19.5, U * 2.8, 0xAAFFFFFF, 'left');
   for (let i = 0; i < lives; i++) drawHeart(W / 2 + (i - (lives - 1) / 2) * U * 6.5, U * 7, U * 2.4);
   const bx = W - U * 8, by = U * 8; glowCircle(bx, by, U * 4.5, C_WHITE, U * .3, .7); fillC(0xCCFFFFFF); ctx.fillRect(bx - U * 1.6, by - U * 1.8, U * 1.1, U * 3.6); ctx.fillRect(bx + U * .5, by - U * 1.8, U * 1.1, U * 3.6);
   let y = U * 13;
   if (mode !== MODE_FREE) y = drawObjective(y);
-  if (shieldT > 0) y = drawTimerBar('ESCUDO', shieldT / 8, C_CYAN, y);
-  if (slowT > 0) y = drawTimerBar('LENTO', slowT / 5, C_PURPLE, y);
-  if (gunT > 0) y = drawTimerBar('TRIPLE', gunT / 8, C_LIME, y);
+  const dm = P.durationMul();
+  if (shieldT > 0) y = drawTimerBar('ESCUDO', Math.min(1, shieldT / (8 * dm)), C_CYAN, y);
+  if (slowT > 0) y = drawTimerBar('LENTO', slowT / (5 * dm), C_PURPLE, y);
+  if (gunT > 0) y = drawTimerBar('TRIPLE', gunT / (8 * dm), C_LIME, y);
+  if (regenT > 0 && lives < maxLives) y = drawTimerBar('REGENERA', regenT / P.regenInterval(), C_GREEN, y);
+  // BOMBA RECARGABLE y ESQUIVA RÁPIDA
+  if (P.bombCooldown() > 0) {
+    const [bx0, by0, br] = bombBtn(), ready = bombCd <= 0;
+    circle(bx0, by0, br, ready ? 0x55FF8A1E : 0x33000000); ctx.beginPath(); ctx.arc(bx0, by0, br, 0, Math.PI * 2); strokeC(withAlpha(C_ORANGE, ready ? 1 : .35), U * .5); ctx.stroke();
+    if (!ready) { ctx.beginPath(); ctx.arc(bx0, by0, br, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - bombCd / P.bombCooldown())); strokeC(C_ORANGE, U * .8); ctx.stroke(); }
+    drawPickup(P_BOMB, bx0, by0, br * .55);
+  }
+  if (P.dashCooldown() > 0) {
+    const [dx0, dy0, dr] = dashIcon(), ready = dashCd <= 0;
+    ctx.beginPath(); ctx.arc(dx0, dy0, dr, 0, Math.PI * 2); strokeC(withAlpha(C_CYAN, ready ? .9 : .3), U * .45); ctx.stroke();
+    if (!ready) { ctx.beginPath(); ctx.arc(dx0, dy0, dr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - dashCd / P.dashCooldown())); strokeC(C_CYAN, U * .7); ctx.stroke(); }
+    text('x2', dx0, dy0 + U * .8, U * 2.2, ready ? C_WHITE : 0x66FFFFFF);
+  }
   if (combo > 1) glowText('COMBO x' + Math.min(combo, 8), W / 2, y + U * 4, U * 3.8, C_YELLOW, 1);
   if (bannerT > 0) {
     glowText(banner, W / 2, H * .36, U * (banner.length > 12 ? 8.5 : 10), C_MAGENTA, Math.min(1, bannerT));
@@ -1169,15 +1307,18 @@ function drawTimerBar(label, frac, col, y) {
 const H_TEXT = -1, H_DOT = -2, H_BOLT = 10, H_STAR = 11;
 const HELP_TEXT = [
   ['ESQUIVA ARCADE', C_CYAN, [
-    [H_TEXT, 'Pilota tu nave por el espacio entre meteoritos, rayos y enemigos. Esquiva, dispara, recoge power-ups y llega lo más lejos posible.']]],
+    [H_TEXT, 'Pilota tu nave por el espacio entre meteoritos, rayos y enemigos. Esquiva, dispara, recoge power-ups, mejora tu nave en el taller y llega lo más lejos posible.']]],
   ['CONTROLES', C_GREEN, [
     [H_DOT, 'Arrastra el dedo por cualquier parte de la pantalla: la nave se mueve contigo, no hace falta tocarla.'],
     [H_DOT, 'La nave dispara sola.'],
+    [H_DOT, 'Con ESQUIVA RÁPIDA: toca dos veces seguidas (o Mayús en el ordenador) para dar un impulso invulnerable.'],
+    [H_DOT, 'Con BOMBA RECARGABLE: pulsa el botón de la esquina inferior izquierda (o la tecla B).'],
     [H_DOT, 'Para pausar, sal de la app (o pulsa Esc en el ordenador).']]],
   ['MODOS DE JUEGO', C_MAGENTA, [
-    [H_DOT, 'AVENTURA: 50 niveles en 10 mundos, cada uno con un objetivo distinto. Elige FÁCIL, NORMAL o DIFÍCIL arriba en el mapa.'],
+    [H_DOT, 'AVENTURA: 100 niveles en 20 mundos. Empiezan muy fáciles y cada uno es un poco más difícil que el anterior.'],
     [H_STAR, 'Gana hasta 3 estrellas por nivel: una por cada escudo que te quede al terminar.'],
-    [H_DOT, 'MODO LIBRE: partida sin fin. Al entrar eliges FÁCIL, NORMAL o DIFÍCIL. Cada nivel va más rápido y aparecen nuevos peligros. Aguanta todo lo que puedas.']]],
+    [H_DOT, 'EXPERTO: al superar el nivel 100 se desbloquea. Los mismos niveles, más rápidos y con un escudo menos, con estrellas propias y chatarra x1,5.'],
+    [H_DOT, 'MODO LIBRE: partida sin fin. Empieza tranquila y la dificultad sube sola cada 20 segundos. Aguanta todo lo que puedas.']]],
   ['OBJETIVOS DE LOS NIVELES', C_YELLOW, [
     [H_DOT, 'Sobrevive: aguanta el tiempo indicado.'],
     [H_DOT, 'Perfecto: aguanta sin recibir ni un golpe.'],
@@ -1186,13 +1327,19 @@ const HELP_TEXT = [
     [H_DOT, 'Portales: atraviesa los portales a tiempo.'],
     [H_DOT, 'Laberinto: cruza entre los muros sin chocar; cada choque te quita un escudo.'],
     [H_DOT, 'Jefe: el último nivel de cada mundo. ¡Vacía su barra de vida!']]],
+  ['PUNTOS Y RÉCORDS', C_YELLOW, [
+    [H_DOT, 'Bonus de rapidez: en los niveles con tiempo y en los jefes, cuanto antes termines más puntos.'],
+    [H_DOT, 'Bonus intacto: si terminas un nivel sin recibir golpes.'],
+    [H_DOT, 'AVENTURA: Top 3 de cada nivel (NORMAL y EXPERTO) con puntos, tiempo y golpes. A igualdad de puntos gana el más rápido.'],
+    [H_DOT, 'MODO LIBRE: Top 10.'],
+    [H_DOT, 'La clasificación es online y compartida entre Android e iPhone. Tu nombre se pide la primera vez.']]],
   ['POWER-UPS', C_LIME, [
     [P_STAR, 'Estrella: puntos extra (y cuenta para los niveles de estrellas).'],
     [P_SHIELD, 'Escudo: 8 s sin recibir daño.'],
-    [P_SLOW, 'Cámara lenta: 5 s con todo a cámara lenta.'],
-    [P_GUN, 'Triple disparo: 8 s de disparo potenciado.'],
-    [P_BOMB, 'Bomba: limpia la pantalla (al jefe solo le quita vida).'],
-    [P_SCRAP, 'Chatarra: +3 para gastar en el TALLER.']]],
+    [P_SLOW, 'Cámara lenta: 5 s con todo a cámara lenta (desde el mundo 2).'],
+    [P_GUN, 'Triple disparo: 8 s de disparo potenciado (desde el mundo 3).'],
+    [P_BOMB, 'Bomba: limpia la pantalla; al jefe solo le quita vida (desde el mundo 5).'],
+    [P_SCRAP, 'Chatarra: +3 para gastar en el TALLER. ¡Escasea: aprovéchala!']]],
   ['PELIGROS', C_RED, [
     [H_DOT, 'Meteoritos: las rocas grandes se rompen en trozos. Destruye la roca y todos sus trozos para ganar un bonus.'],
     [H_DOT, 'Láseres: primero avisan con una línea y luego disparan. ¡Apártate!'],
@@ -1203,16 +1350,13 @@ const HELP_TEXT = [
     [H_BOLT, 'Tienes hasta 5 y se recupera 1 cada 20 minutos.'],
     [H_DOT, '¡Casi! Si fallas con el 80 % del objetivo hecho, no pierdes la carga.'],
     [H_DOT, 'Gana 3 niveles seguidos y consigues 1 carga extra (sobrecarga, hasta 9).'],
-    [H_DOT, 'Cada 5 niveles nuevos: 30 minutos de turbo con cargas infinitas.'],
+    [H_DOT, 'Cada jefe nuevo derrotado: 30 minutos de turbo con cargas infinitas.'],
     [H_DOT, 'Cofre diario: chatarra y 1 carga; si entras días seguidos, más chatarra.'],
     [H_DOT, 'Reto de recarga: aguanta 20 s sin golpes para recuperar cargas.']]],
-  ['TALLER Y ENEMIGOS', C_SILVER, [
-    [H_DOT, 'TALLER: nuevas naves al superar los niveles 5, 10, 15 y 20; pinturas y estelas con estrellas o chatarra; y mejoras (cadencia, escudo inicial, imán y más power-ups).'],
+  ['TALLER', C_SILVER, [
+    [H_DOT, 'MEJORAS: gasta chatarra en MOTOR (agilidad, esquiva rápida), ARMAS (cadencia, potencia, disparo doble, láser perforante, misiles), DEFENSA (blindaje, escudos extra, regeneración, escudo absorbente) y EXTRAS (imán, suerte, duración, dron, bomba recargable).'],
+    [H_DOT, 'NAVES: nuevas al superar los niveles 5, 15, 30 y 50. Pinturas y estelas con estrellas o chatarra.'],
     [H_DOT, 'ENEMIGOS: añade fotos de caras y aparecerán como enemigos enfadados.']]],
-  ['RÉCORDS', C_YELLOW, [
-    [H_DOT, 'MODO LIBRE: Top 10 de cada dificultad.'],
-    [H_DOT, 'AVENTURA: Top 3 de cada nivel y dificultad.'],
-    [H_DOT, 'La clasificación es online y compartida entre Android e iPhone. Tu nombre se pide la primera vez.']]],
 ];
 function openHelp() { helpScroll = 0; objs = []; pickups = []; bullets = []; ebullets = []; state = HELP; }
 function leaveSplash() { if (!store.get('help_seen', false)) { store.set('help_seen', true); openHelp(); } else state = MENU; }
@@ -1273,37 +1417,6 @@ function drawMenu() {
   drawSpeaker(U * 8, U * 8, U * 3, !Sfx.muted);
   if (P.chestAvailable()) drawChest(W - U * 9, U * 9, U * 4.2);
   text(COPYRIGHT, W / 2, H - U * 3, U * 3, 0x99FFFFFF);
-  if (freePick) drawFreePick();
-}
-// ---- MODO LIBRE: elegir dificultad al entrar ----
-const DIFF_DESC = ['5 vidas · todo más lento', '3 vidas · ritmo clásico', '2 vidas · más rápido y agresivo'];
-function freeRowY(i) { return H * .36 + U * 6 + i * U * 19; }
-function drawFreePick() {
-  const a = Math.min(1, freePickT * 6);
-  ctx.fillStyle = 'rgba(0,0,0,' + (.75 * a).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H);
-  const l = W * .07, r = W * .93, t = H * .36 - U * 20, bt = freeRowY(2) + U * 26;
-  rrPath(l, t, r, bt, U * 4); fillC(0xFF0A0F26); ctx.fill(); strokeC(withAlpha(C_CYAN, .8), U * .5); ctx.stroke();
-  glowText('MODO LIBRE', W / 2, t + U * 10, U * 7, C_CYAN, 1);
-  text('Elige la dificultad', W / 2, t + U * 16, U * 3, 0xAAFFFFFF);
-  for (let i = 0; i < 3; i++) {
-    const cy = freeRowY(i), col = DIFF_COLORS[i], sel = i === diff;
-    rrPath(l + U * 4, cy - U * 8, r - U * 4, cy + U * 8, U * 3); fillC(withAlpha(col, sel ? .22 : .08)); ctx.fill(); strokeC(withAlpha(col, sel ? 1 : .45), U * (sel ? .7 : .4)); ctx.stroke();
-    glowText(DIFF_NAMES[i], l + U * 8, cy - U * 1.6, U * 5.2, col, 1, 'left');
-    text(DIFF_DESC[i], l + U * 8, cy + U * 4.6, U * 2.9, 0xCCFFFFFF, 'left');
-    const top = REC.lists[i] || [];
-    if (top.length) {
-      const sx = r - U * 8.5; font(U * 3.2); const sw = ctx.measureText(fmtPts(top[0].score)).width;
-      text(fmtPts(top[0].score), sx, cy - U * 1.6, U * 3.2, C_YELLOW, 'right');
-      drawCrown(sx - sw - U * 2.6, cy - U * 2.6, U * 1.7);
-      text(top[0].name, sx - sw - U * 5, cy - U * 1.6, U * 2.5, 0x99FFFFFF, 'right');
-    }
-    const ax = r - U * 6.5; polyPath([ax + U * 1.2, cy + U * 3.4, ax - U * .8, cy + U * 2, ax - U * .8, cy + U * 4.8]); fillC(col); ctx.fill();
-  }
-  text('CANCELAR', W / 2, bt - U * 7, U * 3.6, 0xBBFFFFFF);
-}
-function freePickTap(x, y) {
-  for (let i = 0; i < 3; i++) if (Math.abs(y - freeRowY(i)) < U * 8.5 && x > W * .07 && x < W * .93) { diff = i; store.set('diff', diff); freePick = false; Sfx.play(Sfx.COIN); startGame(); return; }
-  freePick = false;
 }
 function drawStatusBar(cy) {
   const cores = P.cores(), turbo = P.turbo(), shown = Math.max(MAX_CORES, cores), sp = U * 5.2, x0 = W / 2 - (shown - 1) * sp / 2;
@@ -1315,7 +1428,7 @@ function drawStatusBar(cy) {
   if (prog.streak >= 2) sub += '  ·  racha ' + prog.streak;
   text(sub, W / 2, cy + U * 5.5, U * 2.8, subCol);
   drawGear(U * 6, cy + U * 10.5, U * 1.7, C_SILVER); text(String(prog.scrap), U * 9.5, cy + U * 11.6, U * 3.2, C_SILVER, 'left');
-  drawStarIcon(W - U * 21, cy + U * 10.5, U * 2, C_YELLOW); text(P.totalStars() + '/' + LEVELS * 3, W - U * 17.5, cy + U * 11.6, U * 3.2, C_YELLOW, 'left');
+  drawStarIcon(W - U * 21, cy + U * 10.5, U * 2, C_YELLOW); text(P.totalStars() + '/' + P.maxStars(), W - U * 17.5, cy + U * 11.6, U * 3.2, C_YELLOW, 'left');
 }
 function openChestUi() { const g = P.openChest(); if (g > 0) { toast = 'Cofre: +' + g + ' chatarra y +1 carga (día ' + prog.chestStreak + ')'; toastT = 3.5; Sfx.play(Sfx.LEVEL); explode(W - U * 9, U * 9, C_YELLOW, 40); } }
 
@@ -1341,23 +1454,23 @@ function drawOver() {
   text('PUNTOS', W / 2, H * .28, U * 3.6, withAlpha(C_WHITE, .7 * a));
   glowText(String(Math.floor(score)), W / 2, H * .28 + U * 13, U * 13, C_WHITE, a);
   if (newRecord && Math.floor(clock * 3) % 2 === 0) glowText('¡NUEVO RÉCORD!', W / 2, H * .28 + U * 22, U * 5.5, C_YELLOW, a);
-  text(DIFF_NAMES[diff] + ' · NIVEL ' + level + ' · ' + kills + ' DERRIBOS', W / 2, H * .28 + U * 31, U * 3.8, withAlpha(C_CYAN, a));
+  text('MODO LIBRE · NIVEL ' + level + ' · ' + kills + ' DERRIBOS', W / 2, H * .28 + U * 31, U * 3.8, withAlpha(C_CYAN, a));
   if (uploadMsg) text(uploadMsg, W / 2, H * .28 + U * 38, U * 3.1, withAlpha(uploadColor, a));
   if (freeScrap > 0) { drawGear(W / 2 - U * 14, H * .28 + U * 43, U * 1.8, C_SILVER); text('+' + freeScrap + ' chatarra', W / 2 - U * 10.5, H * .28 + U * 44.2, U * 3.4, withAlpha(C_SILVER, a), 'left'); }
   if (overT > 1.2) { const b = overButtons(); if (b[0] > 0) drawButton('GUARDAR', W / 2, b[0], C_GREEN, 1); drawButton('REINTENTAR', W / 2, b[1], C_MAGENTA, .75 + .25 * Math.sin(clock * 5)); drawButton('MENÚ', W / 2, b[2], C_CYAN, 1); }
 }
-function recTabX() { return [W * .2, W * .5, W * .8]; }
+function recTabX() { return [W * .3, W * .7]; }
 function recModeY() { return H * .12 + U * 9; }
 function recTabY() { return recModeY() + U * 10; }
 function openRecords(m) { recMode = m; recScroll = 0; state = RECORDS; REC.refresh(); REC.refreshLevels(); }
 function drawAdvRecords(top) {
   const bottom = H * .9 - U * 13, me = myName(), lv = [];
   for (let n = 1; n <= LEVELS; n++) if (REC.levelTop(recTab, n).length) lv.push(n);
-  const headH = U * 7, rowH = U * 6, gap = U * 3.5;
+  const headH = U * 7, rowH = U * 8.4, gap = U * 3.5;
   let total = 0; lv.forEach(n => { total += headH + REC.levelTop(recTab, n).length * rowH + gap; });
   recMaxScroll = Math.max(0, total - (bottom - top)); recScroll = Math.max(0, Math.min(recScroll, recMaxScroll));
   if (!lv.length) {
-    const m = !REC.hasServer() ? 'Sin servidor de récords' : REC.serverOld ? 'Actualiza el servidor (Code.gs)' : !REC.levelsLoaded ? 'Cargando…' : 'Aún no hay récords en ' + DIFF_NAMES[recTab];
+    const m = !REC.hasServer() ? 'Sin servidor de récords' : REC.serverOld ? 'Actualiza el servidor (Code.gs)' : !REC.levelsLoaded ? 'Cargando…' : 'Aún no hay récords en ' + MODE_NAMES[recTab];
     text(m, W / 2, top + U * 14, U * 4, 0xCCFFFFFF);
     if (REC.levelsLoaded) text('¡Supera un nivel y estrena el podio!', W / 2, top + U * 21, U * 3, 0x88FFFFFF);
     return;
@@ -1374,12 +1487,14 @@ function drawAdvRecords(top) {
       text('Mundo ' + (d.world + 1) + ' · ' + WORLDS[d.world], W - U * 7, y + U * 4.6, U * 2.7, 0x99FFFFFF, 'right');
       l.forEach((r, i) => {
         const ry = y + headH + i * rowH + U * 3.8, mine = me && String(r.nombre).toUpperCase() === me.toUpperCase();
-        if (mine) { rrPath(U * 5, ry - U * 4.2, W - U * 5, ry + U * 1.6, U * 1.5); fillC(withAlpha(C_GREEN, .14)); ctx.fill(); }
+        if (mine) { rrPath(U * 5, ry - U * 4.2, W - U * 5, ry + U * 4.2, U * 1.5); fillC(withAlpha(C_GREEN, .14)); ctx.fill(); }
         ctx.beginPath(); ctx.arc(U * 9, ry - U * 1.3, U * 2.2, 0, Math.PI * 2); fillC(medal[i]); ctx.fill();
         text(String(i + 1), U * 9, ry - U * .4, U * 2.6, 0xFF101020);
         text(r.nombre, U * 14, ry, U * 3.5, mine ? C_GREEN : medal[i], 'left');
-        for (let k = 0; k < 3; k++) drawStarIcon(W * .58 + k * U * 3.6, ry - U * 1.2, U * 1.4, k < r.estrellas ? C_YELLOW : 0x44FFFFFF);
         text(fmtPts(r.puntos), W - U * 7, ry, U * 3.5, mine ? C_GREEN : C_WHITE, 'right');
+        // segunda línea: estrellas, tiempo y golpes
+        for (let k = 0; k < 3; k++) drawStarIcon(U * 15 + k * U * 3, ry + U * 2.6, U * 1.1, k < r.estrellas ? C_YELLOW : 0x44FFFFFF);
+        const g = r.golpes || 0; text('⏱ ' + fmtTime(r.tiempo || 0) + ' · ' + g + (g === 1 ? ' golpe' : ' golpes'), U * 24, ry + U * 3.4, U * 2.5, 0xAAFFFFFF, 'left');
       });
     }
     y += blockH + gap;
@@ -1397,15 +1512,17 @@ function drawRecords() {
   const my = recModeY(), mc = [C_CYAN, C_MAGENTA];
   ['MODO LIBRE', 'AVENTURA'].forEach((nm, i) => { const mx = W * (i ? .72 : .28); rrPath(mx - W * .21, my - U * 4.2, mx + W * .21, my + U * 4.2, U * 2); fillC(withAlpha(mc[i], i === recMode ? .35 : .06)); ctx.fill(); strokeC(withAlpha(mc[i], i === recMode ? 1 : .35), U * (i === recMode ? .7 : .4)); ctx.stroke(); text(nm, mx, my + U * 1.3, U * 3.8, i === recMode ? C_WHITE : 0x88FFFFFF); });
   const tx = recTabX(), ty = recTabY();
-  for (let i = 0; i < 3; i++) { rrPath(tx[i] - W * .14, ty - U * 4, tx[i] + W * .14, ty + U * 4, U * 4); fillC(withAlpha(DIFF_COLORS[i], i === recTab ? .3 : .08)); ctx.fill(); strokeC(withAlpha(DIFF_COLORS[i], i === recTab ? 1 : .4), U * .5); ctx.stroke(); text(DIFF_NAMES[i], tx[i], ty + U * 1.2, U * 3.4, i === recTab ? C_WHITE : 0x99FFFFFF); }
+  // AVENTURA: pestañas NORMAL / EXPERTO · MODO LIBRE: un solo Top 10
+  if (recMode === 1) for (let i = 0; i < 2; i++) { const mc0 = i === 0 ? C_YELLOW : C_RED; rrPath(tx[i] - W * .17, ty - U * 4, tx[i] + W * .17, ty + U * 4, U * 4); fillC(withAlpha(mc0, i === recTab ? .3 : .08)); ctx.fill(); strokeC(withAlpha(mc0, i === recTab ? 1 : .4), U * .5); ctx.stroke(); text(MODE_NAMES[i], tx[i], ty + U * 1.2, U * 3.4, i === recTab ? C_WHITE : 0x99FFFFFF); }
+  else text('TOP 10 · la dificultad sube sola', W / 2, ty + U * 1.2, U * 3.2, 0xAAFFFFFF);
   if (recMode === 1) { drawAdvRecords(ty + U * 7); drawButton('VOLVER', W / 2, H * .9, C_CYAN, 1); return; }
   let y = ty + U * 11; const fs = U * 3.4, cR = U * 5, cN = U * 12, cS = U * 63, cL = U * 74, cD = U * 95;
   text('#', cR, y, fs, 0x99FFFFFF, 'left'); text('NOMBRE', cN, y, fs, 0x99FFFFFF, 'left'); text('PUNTOS', cS, y, fs, 0x99FFFFFF, 'right'); text('NV', cL, y, fs, 0x99FFFFFF, 'right'); text('FECHA', cD, y, fs, 0x99FFFFFF, 'right');
   fillC(0x55FFFFFF); ctx.fillRect(U * 4, y + U * 2, W - U * 8, Math.max(1, U * .2)); y += U * 8;
-  const list = REC.lists[recTab];
+  const list = REC.lists[REC.FREE];
   if (!list.length) text(REC.busy ? 'Cargando…' : 'Aún no hay resultados.', W / 2, y + U * 6, U * 4, 0xCCFFFFFF);
   list.forEach((r, i) => {
-    const col = (i === highlightRank && recTab === diff) ? C_GREEN : i === 0 ? C_YELLOW : i === 1 ? 0xFFDDE6F0 : i === 2 ? 0xFFE09A5A : C_WHITE;
+    const col = i === highlightRank ? C_GREEN : i === 0 ? C_YELLOW : i === 1 ? 0xFFDDE6F0 : i === 2 ? 0xFFE09A5A : C_WHITE;
     const d = new Date(r.date), ds = (d.getDate() < 10 ? '0' : '') + d.getDate() + '/' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2);
     text(String(i + 1), cR, y, fs, col, 'left'); text(r.name, cN, y, fs, col, 'left'); text(String(r.score), cS, y, fs, col, 'right'); text(String(r.level), cL, y, fs, col, 'right'); text(ds, cD, y, fs, col, 'right');
     text(r.kills + ' derribos', cN, y + U * 3, U * 2.4, withAlpha(col, .55), 'left'); y += U * 8.2;
@@ -1489,11 +1606,11 @@ function drawCosmos() {
 }
 function drawMap() {
   drawCosmos();
-  const cur = P.maxUnlocked();
+  const cur = P.maxUnlocked(aDiff);
   for (let n = 1; n < LEVELS; n++) {
     const x1 = nodeX(n), y1 = nodeY(n), x2 = nodeX(n + 1), y2 = nodeY(n + 1);
     if (Math.max(y1, y2) < -U * 10 || Math.min(y1, y2) > H + U * 10) continue;
-    const done = P.starsOf(n) > 0;
+    const done = P.starsOf(n, aDiff) > 0;
     for (let k = 1; k < 6; k++) { const t = k / 6; circle(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, U * (done ? .8 : .6), done ? withAlpha(WORLD_COLORS[Math.floor((n - 1) / 5)], .8) : 0x55FFFFFF); }
   }
   for (let n = 1; n <= LEVELS; n++) {
@@ -1502,11 +1619,11 @@ function drawMap() {
     if (n % 5 === 1) { const lb = 'MUNDO ' + (w + 1) + ' · ' + WORLDS[w].toUpperCase(); font(U * 2.7); const lw = ctx.measureText(lb).width + U * 5, lx = W / 2 - nodeX(n) > 0 ? W * .66 : W * .34, ly = y + U * 12.8;
       rrPath(lx - lw / 2, ly - U * 3, lx + lw / 2, ly + U * 1.4, U * 2.2); fillC(0xCC070A16); ctx.fill(); strokeC(withAlpha(wc, locked ? .3 : .7), U * .3); ctx.stroke(); text(lb, lx, ly, U * 2.7, withAlpha(wc, locked ? .45 : 1)); }
     if (locked) { circle(x, y, r, 0xFF22252E); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); strokeC(0xFF555B66, U * .5); ctx.stroke(); drawLock(x, y); continue; }
-    const isCur = n === cur && P.starsOf(n) === 0;
+    const isCur = n === cur && P.starsOf(n, aDiff) === 0;
     if (isCur) glowCircle(x, y, r + U * (1.5 + Math.sin(clock * 5)), wc, U * .5, 1);
     circle(x, y, r, 0xFF101526); circle(x, y, r, withAlpha(bossN ? C_RED : wc, .25)); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); strokeC(bossN ? C_RED : wc, U * .6); ctx.stroke();
     glowText(bossN ? 'J' + (w + 1) : String(n), x, y + U * 1.5, U * (bossN ? 4.5 : 4), C_WHITE, 1);
-    const st = P.starsOf(n); for (let k = 0; k < 3; k++) drawStarIcon(x + (k - 1) * U * 3.2, y + r + U * 2.2, U * 1.5, k < st ? C_YELLOW : 0x55FFFFFF);
+    const st = P.starsOf(n, aDiff); for (let k = 0; k < 3; k++) drawStarIcon(x + (k - 1) * U * 3.2, y + r + U * 2.2, U * 1.5, k < st ? C_YELLOW : 0x55FFFFFF);
     drawLevelBadge(levelDef(n).obj, x + r * .85, y - r * .85, U * 1.3);
     { const lr = REC.levelRec(aDiff, n); if (lr && myName() && lr.nombre === myName()) drawCrown(x, y - r - U * 2.6, U * 2); }
     if (isCur) drawShip(x - r - U * 6, y + Math.sin(clock * 3) * U, pr * .8, 20);
@@ -1516,28 +1633,31 @@ function drawMap() {
   if (P.chestAvailable()) drawChest(W - U * 9, U * 9, U * 4.2);
   if (mapInfo > 0) drawLevelCard(mapInfo);
 }
-function advTabX(i) { return W * (.27 + .23 * i); }
+function advTabX(i) { return W * (.3 + .4 * i); }
+// pestañas NORMAL / EXPERTO de la aventura
 function drawAdvTabs(cy) {
-  for (let i = 0; i < 3; i++) { const cx = advTabX(i), hw = W * .105, on = i === aDiff;
-    rrPath(cx - hw, cy - U * 2.9, cx + hw, cy + U * 2.9, U * 2.9); fillC(withAlpha(DIFF_COLORS[i], on ? .3 : .07)); ctx.fill(); strokeC(withAlpha(DIFF_COLORS[i], on ? 1 : .35), U * (on ? .5 : .3)); ctx.stroke();
-    text(DIFF_NAMES[i], cx, cy + U, U * 2.8, on ? C_WHITE : 0x88FFFFFF); }
+  for (let i = 0; i < 2; i++) { const cx = advTabX(i), hw = W * .17, on = i === aDiff, lock = i === M_EXPERT && !P.expertUnlocked(), col = i === 0 ? C_YELLOW : C_RED;
+    rrPath(cx - hw, cy - U * 2.9, cx + hw, cy + U * 2.9, U * 2.9); fillC(withAlpha(col, on ? .3 : .07)); ctx.fill(); strokeC(withAlpha(col, on ? 1 : lock ? .2 : .35), U * (on ? .5 : .3)); ctx.stroke();
+    text(MODE_NAMES[i], cx + (lock ? U * 2 : 0), cy + U, U * 2.8, on ? C_WHITE : lock ? 0x55FFFFFF : 0x88FFFFFF);
+    if (lock) { ctx.save(); ctx.translate(cx - hw + U * 5, cy); ctx.scale(.7, .7); drawLock(0, 0); ctx.restore(); } }
 }
 function cardRect() { return [W * .07, H * .28, W * .93, H * .28 + U * 92]; }
 function drawLevelCard(n) {
   fillC(0xAA000000); ctx.fillRect(0, 0, W, H);
-  const d = levelDef(n), wc = d.obj === OBJ_BOSS ? C_RED : WORLD_COLORS[d.world], cr = cardRect();
-  if (d.timeLimit > 0) d.timeLimit = Math.round(d.timeLimit * (aDiff === 0 ? 1.25 : aDiff === 2 ? .9 : 1));
+  const d = levelDef(n, aDiff), wc = d.obj === OBJ_BOSS ? C_RED : WORLD_COLORS[d.world], cr = cardRect();
   rrPath(cr[0], cr[1], cr[2], cr[3], U * 5); fillC(0xF0101526); ctx.fill(); strokeC(wc, U * .6); ctx.stroke();
   const y = cr[1] + U * 11;
   glowText(d.obj === OBJ_BOSS ? 'JEFE ' + (d.world + 1) : 'NIVEL ' + n, W / 2, y, U * 8, wc, 1);
   text('Mundo ' + (d.world + 1) + ' · ' + WORLDS[d.world], W / 2, y + U * 6, U * 3, withAlpha(wc, .8));
-  { font(U * 2.6); const pw = ctx.measureText(DIFF_NAMES[aDiff]).width + U * 4; rrPath(cr[2] - U * 3 - pw, cr[1] + U * 2.5, cr[2] - U * 3, cr[1] + U * 7, U * 2.2); fillC(withAlpha(DIFF_COLORS[aDiff], .25)); ctx.fill(); text(DIFF_NAMES[aDiff], cr[2] - U * 3 - pw / 2, cr[1] + U * 5.7, U * 2.6, DIFF_COLORS[aDiff]); }
-  const st = P.starsOf(n); for (let k = 0; k < 3; k++) drawStarIcon(W / 2 + (k - 1) * U * 9, y + U * 14, U * 3.5, k < st ? C_YELLOW : 0x44FFFFFF);
+  { const mcol = aDiff === 0 ? C_YELLOW : C_RED; font(U * 2.6); const pw = ctx.measureText(MODE_NAMES[aDiff]).width + U * 4; rrPath(cr[2] - U * 3 - pw, cr[1] + U * 2.5, cr[2] - U * 3, cr[1] + U * 7, U * 2.2); fillC(withAlpha(mcol, .25)); ctx.fill(); text(MODE_NAMES[aDiff], cr[2] - U * 3 - pw / 2, cr[1] + U * 5.7, U * 2.6, mcol); }
+  const st = P.starsOf(n, aDiff); for (let k = 0; k < 3; k++) drawStarIcon(W / 2 + (k - 1) * U * 9, y + U * 14, U * 3.5, k < st ? C_YELLOW : 0x44FFFFFF);
   text(goal(d), W / 2, y + U * 25, U * 3.8, C_WHITE);
   if (d.noGun) { font(U * 3.3); drawNoGun(W / 2 - ctx.measureText('Sin armas: solo esquivar').width / 2 - U * 4, y + U * 30, U * 1.6); text('Sin armas: solo esquivar', W / 2, y + U * 31, U * 3.3, C_ORANGE); }
-  else text(d.hits === 1 ? 'Un solo golpe y fuera' : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : d.obj === OBJ_MAZE ? 'Cada choque con la pared: -1 escudo' : (aDiff === 0 ? '5' : '3') + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
-  text(st === 0 ? 'Primera vez: +' + Math.round((20 + (n % 5 === 0 ? 40 : 0)) * A_SCRAP[aDiff]) + ' a ' + Math.round((50 + (n % 5 === 0 ? 40 : 0)) * A_SCRAP[aDiff]) + ' chatarra' : 'Mejora tus estrellas para ganar más chatarra', W / 2, y + U * 36, U * 2.8, 0xAAFFFFFF);
-  { const lr = REC.levelRec(aDiff, n), rl = lr ? 'Récord ' + DIFF_NAMES[aDiff] + ': ' + fmtPts(lr.puntos) + ' · ' + lr.nombre : REC.serverOld ? 'Récord: actualiza el servidor (Code.gs)' : REC.levelsLoaded ? 'Récord: nadie todavía, ¡sé el primero!' : REC.hasServer() ? 'Récord: cargando…' : '', mine = lr && lr.nombre === myName();
+  else text(d.hits === 1 ? 'Un solo golpe y fuera' : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : d.obj === OBJ_MAZE ? 'Cada choque con la pared: -1 escudo' : (d.hits + prog.up[U_EXTRA]) + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
+  { const xm = aDiff === M_EXPERT ? 1.5 : 1, timed = d.timeLimit > 0 || d.obj === OBJ_BOSS;
+    text(st === 0 ? 'Primera vez: +' + Math.round(firstWinScrap(n, 1) * xm) + ' a +' + Math.round(firstWinScrap(n, 3) * xm) + ' chatarra' + (timed ? ' · ¡bonus por rapidez!' : ' · bonus si no te dan')
+      : timed ? 'Termina antes para sumar bonus de rapidez' : 'Sin golpes: bonus de puntos', W / 2, y + U * 36, U * 2.8, 0xAAFFFFFF); }
+  { const lr = REC.levelRec(aDiff, n), rl = lr ? 'Récord: ' + fmtPts(lr.puntos) + ' · ' + lr.nombre + ' · ' + fmtTime(lr.tiempo || 0) : REC.serverOld ? 'Récord: actualiza el servidor (Code.gs)' : REC.levelsLoaded ? 'Récord: nadie todavía, ¡sé el primero!' : REC.hasServer() ? 'Récord: cargando…' : '', mine = lr && lr.nombre === myName();
     if (mine) { font(U * 3.3); drawCrown(W / 2 - ctx.measureText(rl).width / 2 - U * 3.5, y + U * 40.3, U * 1.6); }
     text(rl, W / 2, y + U * 41.5, U * 3.3, mine ? C_YELLOW : 0xDDFFFFFF); }
   const by = cr[3] - U * 28;
@@ -1561,7 +1681,9 @@ function drawLevelEnd() {
   if (endWin) {
     if (!rech) for (let k = 0; k < 3; k++) { const at = .5 + k * .45, on = k < endStars && endT >= at; let sc = on ? Math.min(1.25, .6 + (endT - at) * 3) : 1; if (on && endT - at > .2) sc = 1; drawStarIcon(W / 2 + (k - 1) * U * 18, y - (k === 1 ? U * 3 : 0), U * 7 * sc, on ? C_YELLOW : 0x33FFFFFF); }
     else drawBolt(W / 2, y, U * 7, C_YELLOW);
-    y += U * 16; text('Puntos: ' + fmtPts(score) + '  ·  Derribos: ' + kills, W / 2, y, U * 3.8, withAlpha(C_WHITE, a)); y += U * 7;
+    y += U * 14; text('⏱ ' + fmtTime(endTime) + '  ·  ' + hitsTaken + (hitsTaken === 1 ? ' golpe' : ' golpes') + '  ·  ' + kills + ' derribos', W / 2, y, U * 3.2, withAlpha(0xCCFFFFFF, a)); y += U * 5.5;
+    if (!rech && (endSpeedBonus > 0 || endCleanBonus > 0)) { let bl = fmtPts(endBase) + ' pts'; if (endSpeedBonus > 0) bl += '  + ' + fmtPts(endSpeedBonus) + ' rapidez'; if (endCleanBonus > 0) bl += '  + ' + fmtPts(endCleanBonus) + ' intacto'; text(bl, W / 2, y, U * 3, withAlpha(0xAAFFFFFF, a)); y += U * 6; }
+    glowText('TOTAL ' + fmtPts(score), W / 2, y + U * .5, U * 5, C_WHITE, a); y += U * 8;
     if (endLvMsg) { text(endLvMsg, W / 2, y, U * (endLvRecord ? 4.2 : 3.2), endLvRecord ? (Math.floor(clock * 4) % 2 === 0 ? C_YELLOW : C_ORANGE) : 0xCCFFFFFF); y += U * 7; }
     if (endRew && endT > 1.6) {
       drawGear(W / 2 - U * 15, y - U * 1.2, U * 2, C_SILVER); text('+' + endRew.scrap + ' chatarra', W / 2 + U * 2, y, U * 4, C_SILVER); y += U * 7;
@@ -1591,50 +1713,57 @@ function drawLevelEnd() {
 }
 
 // ---------- taller ----------
-function garageRowY(i) { return H * .4 + i * U * 10; }
-function garageCount() { return garageTab === 0 ? HULLS.length : garageTab === 1 ? PAINTS.length : garageTab === 2 ? TRAILS.length : UPGRADES.length; }
+// taller: pestaña 0 = MEJORAS (primero), 1 = NAVE, 2 = PINTURA, 3 = ESTELA
+function garageRowY(i) { return (garageTab === 0 ? H * .455 : H * .4) + i * U * 10; }
+function upCatY() { return H * .392; }
+function garageCount() { return garageTab === 0 ? UP_BY_CAT[upCat].length : garageTab === 1 ? HULLS.length : garageTab === 2 ? PAINTS.length : TRAILS.length; }
 function drawGarage() {
   fillC(0x88000000); ctx.fillRect(0, 0, W, H); drawBackArrow();
   glowText('TALLER', W / 2, U * 10, U * 8, C_ORANGE, 1);
   drawGear(W - U * 20, U * 8, U * 2, C_SILVER); text(String(prog.scrap), W - U * 16, U * 9.3, U * 3.8, C_SILVER, 'left');
   const py0 = H * .21; glowCircle(W / 2, py0, U * 15, paintColor(prog.paint), U * .3, .35);
   drawShip(W / 2, py0, pr * 2.6, Math.sin(clock * 1.5) * 10, prog.hull === 4 ? 0 : prog.hull);
+  if (P.droneInterval() > 0) drawDrone(W / 2 - pr * 4.5, py0 + pr * 1.5 + Math.sin(clock * 3) * U);
   text(HULLS[prog.hull] + ' · ' + PAINTS[prog.paint] + ' · estela ' + TRAILS[prog.trail], W / 2, H * .21 + U * 20, U * 3, 0xCCFFFFFF);
-  const tabs = ['NAVE', 'PINTURA', 'ESTELA', 'MEJORAS'], tY = H * .33;
+  const tabs = ['MEJORAS', 'NAVE', 'PINTURA', 'ESTELA'], tY = H * .33;
   tabs.forEach((t, i) => { const tx = W * (.125 + .25 * i); rrPath(tx - W * .115, tY - U * 4, tx + W * .115, tY + U * 4, U * 3); fillC(withAlpha(C_ORANGE, i === garageTab ? .3 : .07)); ctx.fill(); strokeC(withAlpha(C_ORANGE, i === garageTab ? 1 : .35), U * .45); ctx.stroke(); text(t, tx, tY + U * 1.1, U * 3, i === garageTab ? C_WHITE : 0x99FFFFFF); });
+  if (garageTab === 0) UP_CATS.forEach((c, i) => { const cx = W * (.125 + .25 * i), cy = upCatY(), on = i === upCat; rrPath(cx - W * .11, cy - U * 2.8, cx + W * .11, cy + U * 2.8, U * 2.8); fillC(on ? 0x33FFFFFF : 0x0FFFFFFF); ctx.fill(); if (on) { strokeC(C_WHITE, U * .3); ctx.stroke(); } text(c, cx, cy + U * .9, U * 2.5, on ? C_WHITE : 0x88FFFFFF); });
   for (let i = 0; i < garageCount(); i++) {
-    const y = garageRowY(i), eq = (garageTab === 0 && prog.hull === i) || (garageTab === 1 && prog.paint === i) || (garageTab === 2 && prog.trail === i);
+    const y = garageRowY(i), eq = (garageTab === 1 && prog.hull === i) || (garageTab === 2 && prog.paint === i) || (garageTab === 3 && prog.trail === i);
     rrPath(U * 4, y - U * 4.2, W - U * 4, y + U * 4.2, U * 2.5); fillC(eq ? withAlpha(C_ORANGE, .2) : 0x22FFFFFF); ctx.fill(); if (eq) { strokeC(C_ORANGE, U * .4); ctx.stroke(); }
     let name, desc = null, status, stCol = C_WHITE; const ix = U * 11;
-    if (garageTab === 0) {
+    if (garageTab === 1) {
       name = HULLS[i]; desc = HULL_DESC[i]; const un = P.hullUnlocked(i);
       if (un) drawShip(ix, y + U * .5, pr * .85, 0, i === 4 ? 0 : i); else drawLock(ix, y);
       status = eq ? 'EQUIPADA' : un ? 'EQUIPAR' : 'Nivel ' + HULL_REQ[i]; stCol = eq ? C_ORANGE : un ? C_GREEN : 0x88FFFFFF;
-    } else if (garageTab === 1) {
+    } else if (garageTab === 2) {
       name = PAINTS[i]; circle(ix, y, U * 3, paintColor(i)); const own = P.paintOwned(i), p0 = PAINT_PRICE[i];
       status = eq ? 'EQUIPADA' : own ? 'EQUIPAR' : p0 < 0 ? (-p0) + ' estrellas' : p0 + ' chatarra'; stCol = eq ? C_ORANGE : own ? C_GREEN : p0 > 0 && prog.scrap >= p0 ? C_YELLOW : 0x88FFFFFF;
-    } else if (garageTab === 2) {
+    } else if (garageTab === 3) {
       name = TRAILS[i]; const tc = TRAIL_COLORS[i], c0 = tc[0] === 0 ? hsv(clock * 200, .9, 1) : tc[0], c1 = tc[1] === 0 ? hsv(clock * 200 + 60, .4, 1) : tc[1];
       polyPath([ix - U * 2.2, y - U * 3, ix, y + U * 3.5, ix + U * 2.2, y - U * 3]); fillC((c0 | 0xFF000000) >>> 0); ctx.fill(); circle(ix, y - U, U * 1.1, c1);
       const own = P.trailOwned(i), p0 = TRAIL_PRICE[i];
       status = eq ? 'EQUIPADA' : own ? 'EQUIPAR' : p0 < 0 ? (-p0) + ' estrellas' : p0 + ' chatarra'; stCol = eq ? C_ORANGE : own ? C_GREEN : p0 > 0 && prog.scrap >= p0 ? C_YELLOW : 0x88FFFFFF;
     } else {
-      name = UPGRADES[i]; desc = UPGRADE_DESC[i]; const lv = prog.up[i];
-      for (let k = 0; k < 3; k++) { fillC(k < lv ? C_ORANGE : 0x44FFFFFF); ctx.fillRect(ix - U * 4 + k * U * 3, y - U * 1.2, U * 2, U * 2.4); }
-      status = lv >= 3 ? 'MÁX' : UPGRADE_PRICE[lv] + ' chatarra'; stCol = lv >= 3 ? C_ORANGE : prog.scrap >= UPGRADE_PRICE[lv] ? C_YELLOW : 0x88FFFFFF;
+      const u = UP_BY_CAT[upCat][i], lv = prog.up[u], mx = UP_MAX[u], bw = U * 2.2, gap = U * .8, bx0 = ix - (mx * bw + (mx - 1) * gap) / 2;
+      name = UPGRADES[u]; desc = UPGRADE_DESC[u];
+      for (let k = 0; k < mx; k++) { fillC(k < lv ? C_ORANGE : 0x44FFFFFF); ctx.fillRect(bx0 + k * (bw + gap), y - U * 1.2, bw, U * 2.4); }
+      const price = lv >= mx ? 0 : upgradePrice(u, lv);
+      status = lv >= mx ? 'MÁX' : price + ' chatarra'; stCol = lv >= mx ? C_ORANGE : prog.scrap >= price ? C_YELLOW : 0x88FFFFFF;
     }
-    text(name, U * 18, y + (desc === null ? U * 1.2 : -U * .3), U * 3.6, C_WHITE, 'left');
-    if (desc) text(desc, U * 18, y + U * 3, U * 2.4, 0x99FFFFFF, 'left');
-    text(status, W - U * 7, y + U * 1.1, U * 3, stCol, 'right');
+    text(name, U * 18, y + (desc === null ? U * 1.2 : -U * .3), U * 3.4, C_WHITE, 'left');
+    if (desc) text(desc, U * 18, y + U * 3, U * 2.3, 0x99FFFFFF, 'left');
+    text(status, W - U * 7, y + (desc === null ? U * 1.1 : -U * .3), U * 2.9, stCol, 'right');
   }
   text('Consigue chatarra derribando enemigos y superando niveles', W / 2, H * .95, U * 2.6, 0x88FFFFFF);
 }
 function garageTap(x, y) {
   if (Math.abs(y - H * .33) < U * 5) { garageTab = Math.max(0, Math.min(3, Math.floor(x / (W * .25)))); Sfx.play(Sfx.NEAR); return; }
+  if (garageTab === 0 && Math.abs(y - upCatY()) < U * 3.5) { upCat = Math.max(0, Math.min(3, Math.floor(x / (W * .25)))); Sfx.play(Sfx.NEAR); return; }
   for (let i = 0; i < garageCount(); i++) {
     if (Math.abs(y - garageRowY(i)) < U * 4.5) {
       const before = prog.scrap;
-      const msg = garageTab === 0 ? P.tapHull(i) : garageTab === 1 ? P.tapPaint(i) : garageTab === 2 ? P.tapTrail(i) : P.tapUpgrade(i);
+      const msg = garageTab === 1 ? P.tapHull(i) : garageTab === 2 ? P.tapPaint(i) : garageTab === 3 ? P.tapTrail(i) : P.tapUpgrade(UP_BY_CAT[upCat][i]);
       toast = msg; toastT = 2.2;
       if (prog.scrap < before) { Sfx.play(Sfx.LEVEL); explode(W / 2, H * .21, paintColor(prog.paint), 40); }
       else if (/^(Te faltan|Supera|Consigue)/.test(msg)) Sfx.play(Sfx.HIT); else Sfx.play(Sfx.POWER);
@@ -1652,16 +1781,15 @@ let ptrDown = false;
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); Sfx.init(); ptrDown = true; try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   const [x, y] = pos(e);
-  if (state === MENU && freePick) freePickTap(x, y);
-  else if (state === MENU) {
+  if (state === MENU) {
     const b = menuButtonsY();
     if (dist(x, y, U * 8, U * 8) < U * 8) { Sfx.muted = !Sfx.muted; store.set('muted', Sfx.muted); Sfx.play(Sfx.COIN); }
     else if (P.chestAvailable() && dist(x, y, W - U * 9, U * 9) < U * 8) openChestUi();
     else if (inButton(x, y, W / 2, b[0])) openMap();
-    else if (inButton(x, y, W / 2, b[2])) { freePick = true; freePickT = 0; Sfx.play(Sfx.NEAR); }
+    else if (inButton(x, y, W / 2, b[2])) startGame();
     else if (inButton(x, y, W / 2, b[3])) state = GARAGE;
     else if (inButton(x, y, W / 2, b[4])) state = FACES;
-    else if (inButton(x, y, W / 2, b[5])) { highlightRank = -1; recTab = diff; openRecords(0); }
+    else if (inButton(x, y, W / 2, b[5])) { highlightRank = -1; recTab = aDiff; openRecords(0); }
     else if (inButton(x, y, W / 2, b[6])) { Sfx.play(Sfx.COIN); openHelp(); }
   } else if (state === MAP) {
     if (mapInfo > 0) {
@@ -1670,7 +1798,14 @@ cv.addEventListener('pointerdown', e => {
       else if (inButton(x, y, W / 2, cr[3] - U * 10) || y < cr[1] || y > cr[3]) mapInfo = -1;
     } else if (dist(x, y, U * 8, U * 8) < U * 7) goMenu();
     else if (P.chestAvailable() && dist(x, y, W - U * 9, U * 9) < U * 8) openChestUi();
-    else if (y > U * 27 && y < U * 35) { mapDrag = true; for (let i = 0; i < 3; i++) if (Math.abs(x - advTabX(i)) < W * .115 && aDiff !== i) { aDiff = i; store.set('adiff', i); Sfx.play(Sfx.NEAR); toast = 'Aventura en ' + DIFF_NAMES[i] + (i === 0 ? ': chatarra x0,7' : i === 2 ? ': chatarra x1,5' : ''); toastT = 2; } }
+    else if (y > U * 27 && y < U * 35) {
+      mapDrag = true;
+      for (let i = 0; i < 2; i++) if (Math.abs(x - advTabX(i)) < W * .2 && aDiff !== i) {
+        if (i === M_EXPERT && !P.expertUnlocked()) { Sfx.play(Sfx.HIT); toast = 'EXPERTO: supera el nivel ' + LEVELS + ' para desbloquearlo'; toastT = 2.4; continue; }
+        aDiff = i; store.set('amode', i); Sfx.play(Sfx.NEAR); toast = i === 0 ? 'Aventura NORMAL' : 'EXPERTO: más difícil · chatarra x1,5'; toastT = 2.4;
+        mapScroll = clampScroll((P.maxUnlocked(aDiff) - 1) * U * 20 - H * .3);
+      }
+    }
     else { mapDownY = mapLastY = y; mapDrag = false; }
   } else if (state === LEVEL_END) {
     if (endT > 1.2) {
@@ -1691,7 +1826,14 @@ cv.addEventListener('pointerdown', e => {
     for (let i = 0; i < faces.list.length; i++) { const p = faceCell(i); if (dist(x, y, p[0] + p[2] * .8, p[1] - p[2] * .8) < U * 5) { faces.list.splice(i, 1); saveFaces(); objs = []; debris = []; handled = true; break; } }
     if (!handled) { if (inButton(x, y, W / 2, H * .82)) { if (faces.list.length + faces.processing < FACE_MAX) document.getElementById('fi').click(); } else if (inButton(x, y, W / 2, H * .82 + U * 15)) goMenu(); }
   } else if (state === PLAYING) {
-    if (dist(x, y, W - U * 8, U * 8) < U * 9) pauseIfPlaying(); else { touching = true; lastTx = x; lastTy = y; }
+    const bb = bombBtn();
+    if (dist(x, y, W - U * 8, U * 8) < U * 9) pauseIfPlaying();
+    else if (P.bombCooldown() > 0 && dist(x, y, bb[0], bb[1]) < bb[2] * 1.3) { if (bombCd <= 0) { bombCd = P.bombCooldown(); bomb(); } else Sfx.play(Sfx.HIT); }
+    else {
+      // doble toque: ESQUIVA RÁPIDA
+      if (P.dashCooldown() > 0 && clock - lastTapT < .3 && dashCd <= 0) dash();
+      lastTapT = clock; touching = true; lastTx = x; lastTy = y;
+    }
   } else if (state === PAUSED) {
     if (inButton(x, y, W / 2, H * .62)) { if (mode === MODE_FREE) goMenu(); else abandonLevel(); }
     else { state = PLAYING; touching = false; }
@@ -1702,8 +1844,8 @@ cv.addEventListener('pointerdown', e => {
     const tx = recTabX(); recLastY = y;
     if (dist(x, y, W - U * 8, U * 8) < U * 8) serverDialog();
     else if (dist(x, y, U * 8, U * 8) < U * 7) goMenu();
-    else if (Math.abs(y - recModeY()) < U * 5) { const m = x < W / 2 ? 0 : 1; if (m !== recMode) { recMode = m; recScroll = 0; recTab = m ? aDiff : diff; if (m) REC.refreshLevels(); } }
-    else if (Math.abs(y - recTabY()) < U * 5) { recScroll = 0; for (let i = 0; i < 3; i++) if (Math.abs(x - tx[i]) < W * .15) recTab = i; }
+    else if (Math.abs(y - recModeY()) < U * 5) { const m = x < W / 2 ? 0 : 1; if (m !== recMode) { recMode = m; recScroll = 0; recTab = aDiff; if (m) REC.refreshLevels(); } }
+    else if (recMode === 1 && Math.abs(y - recTabY()) < U * 5) { recScroll = 0; for (let i = 0; i < 2; i++) if (Math.abs(x - tx[i]) < W * .18) recTab = i; }
     else if (inButton(x, y, W / 2, H * .9)) goMenu();
   }
 }, { passive: false });
@@ -1712,13 +1854,13 @@ cv.addEventListener('pointermove', e => {
   if (state === HELP) { helpScroll = Math.max(0, Math.min(helpMax, helpScroll - (y - helpLastY))); helpLastY = y; }
   if (state === RECORDS && recMode === 1) { recScroll = Math.max(0, Math.min(recMaxScroll, recScroll - (y - recLastY))); recLastY = y; }
   if (state === MAP && mapInfo <= 0) { if (Math.abs(y - mapDownY) > U * 2) mapDrag = true; mapScroll = clampScroll(mapScroll + (y - mapLastY)); mapLastY = y; }
-  if (state === PLAYING && touching) { const dx = (x - lastTx) * 1.25, dy = (y - lastTy) * 1.25; px += dx; py += dy; pvx += dx; lastTx = x; lastTy = y; clampPlayer(); }
+  if (state === PLAYING && touching) { const mm = 1.25 * P.moveMul(), dx = (x - lastTx) * mm, dy = (y - lastTy) * mm; if (Math.abs(dx) + Math.abs(dy) > U * .3) { lastDx = dx; lastDy = dy; } px += dx; py += dy; pvx += dx; lastTx = x; lastTy = y; clampPlayer(); }
 }, { passive: false });
 cv.addEventListener('pointerup', e => {
   if (!ptrDown) return; ptrDown = false; const [x, y] = pos(e);
   if (state === HELP && Math.abs(y - helpDownY) < U * 2 && inButton(x, y, W / 2, H - U * 10)) { Sfx.play(Sfx.COIN); goMenu(); }
   if (state === MAP && mapInfo <= 0 && !mapDrag && y > U * 35) {
-    const cur = P.maxUnlocked();
+    const cur = P.maxUnlocked(aDiff);
     for (let n = 1; n <= LEVELS; n++) if (dist(x, y, nodeX(n), nodeY(n)) < U * 8) { if (n <= cur) { mapInfo = n; Sfx.play(Sfx.NEAR); } else { toast = 'Supera el nivel ' + (n - 1) + ' para desbloquearlo'; toastT = 2; } break; }
   }
   touching = false;
@@ -1729,6 +1871,8 @@ window.addEventListener('keydown', e => {
   if (dlg.classList.contains('on')) return;
   if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); handleBack(); }
   if (e.key === ' ' && (state === PLAYING || state === PAUSED)) { e.preventDefault(); state === PLAYING ? pauseIfPlaying() : (state = PLAYING); }
+  if (state === PLAYING && (e.key === 'b' || e.key === 'B') && P.bombCooldown() > 0 && bombCd <= 0) { bombCd = P.bombCooldown(); bomb(); }
+  if (state === PLAYING && (e.key === 'Shift') && P.dashCooldown() > 0 && dashCd <= 0) dash();
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseIfPlaying(); });
 window.addEventListener('resize', resize);
