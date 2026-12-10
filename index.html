@@ -172,17 +172,18 @@ function lerp(a, b, t) { return a + (b - a) * t; }
 function levelDef(n, mode) {
   mode = mode || 0;
   const d = { n, mode, world: Math.floor((n - 1) / PER_WORLD), obj: 0, target: 0, timeLimit: 0, hits: 3, bossHp: 0, noGun: false };
-  const idx = (n - 1) % PER_WORLD, w = d.world, t = (n - 1) / (LEVELS - 1), tc = Math.pow(t, 1.1);
-  d.tier = 1 + Math.round(9 * t);
-  d.speed = lerp(.6, 1.85, tc); d.spawn = lerp(1.6, .45, t); d.enemy = lerp(1.6, .5, t); d.fire = lerp(1.7, .5, t); d.bullet = lerp(.7, 1.45, t);
-  d.hits = n <= 10 ? 5 : n <= 25 ? 4 : 3;
-  if (idx === 0) { if (w % 2 === 0) { d.obj = OBJ_SURVIVE; d.target = Math.round(lerp(20, 60, t)); } else { d.obj = OBJ_PERFECT; d.target = Math.round(lerp(15, 35, t)); d.hits = 1; } }
-  else if (idx === 1) { d.obj = OBJ_KILL; d.target = Math.round(lerp(8, 50, t)); d.timeLimit = Math.round(lerp(60, 110, t)); d.enemy *= .6; }
-  else if (idx === 2) { d.obj = OBJ_STARS; d.target = Math.round(lerp(5, 22, t)); d.timeLimit = Math.round(lerp(50, 95, t)); }
-  else if (idx === 3) { d.obj = OBJ_PORTAL; d.target = Math.round(lerp(8, 24, t)); d.timeLimit = Math.round(lerp(45, 90, t)); }
-  else { d.obj = OBJ_BOSS; d.target = 1; d.bossHp = Math.round(lerp(40, 400, t)); }
+  const idx = (n - 1) % PER_WORLD, w = d.world, t = (n - 1) / (LEVELS - 1);
+  // v3.1: el nivel 1 arranca con más acción (como el nivel 25 de la v3.0) y sube hasta el 100
+  d.tier = 3 + Math.round(7 * t);
+  d.speed = lerp(.86, 1.85, t); d.spawn = lerp(1.32, .45, t); d.enemy = lerp(1.33, .5, t); d.fire = lerp(1.41, .5, t); d.bullet = lerp(.88, 1.45, t);
+  d.hits = n <= 8 ? 5 : n <= 20 ? 4 : 3;
+  if (idx === 0) { if (w % 2 === 0) { d.obj = OBJ_SURVIVE; d.target = Math.round(lerp(25, 60, t)); } else { d.obj = OBJ_PERFECT; d.target = Math.round(lerp(18, 35, t)); d.hits = 1; } }
+  else if (idx === 1) { d.obj = OBJ_KILL; d.target = Math.round(lerp(10, 50, t)); d.timeLimit = Math.round(lerp(60, 110, t)); d.enemy *= .6; }
+  else if (idx === 2) { d.obj = OBJ_STARS; d.target = Math.round(lerp(6, 22, t)); d.timeLimit = Math.round(lerp(50, 95, t)); }
+  else if (idx === 3) { d.obj = OBJ_PORTAL; d.target = Math.round(lerp(9, 24, t)); d.timeLimit = Math.round(lerp(45, 90, t)); }
+  else { d.obj = OBJ_BOSS; d.target = 1; d.bossHp = Math.round(lerp(60, 400, t)); }
   // laberintos: un nivel en 2 de cada 3 mundos a partir del mundo 3
-  if (w >= 2 && w % 3 !== 1 && idx === (w % 3 === 0 ? 0 : 2)) { d.obj = OBJ_MAZE; d.target = Math.round(lerp(40, 95, t)); d.timeLimit = 0; d.hits = n <= 25 ? 4 : 3; d.enemy = lerp(1.6, .5, t); }
+  if (w >= 2 && w % 3 !== 1 && idx === (w % 3 === 0 ? 0 : 2)) { d.obj = OBJ_MAZE; d.target = Math.round(lerp(45, 95, t)); d.timeLimit = 0; d.hits = n <= 20 ? 4 : 3; d.enemy = lerp(1.33, .5, t); d.noGun = true; /* sin enemigos: solo esquivar */ }
   if (mode === M_EXPERT) {
     d.speed *= 1.15; d.spawn *= .82; d.enemy *= .82; d.fire *= .78; d.bullet *= 1.12;
     if (d.hits > 1) d.hits = Math.max(2, d.hits - 1);
@@ -1280,7 +1281,7 @@ function drawHud() {
   if (combo > 1) glowText('COMBO x' + Math.min(combo, 8), W / 2, y + U * 4, U * 3.8, C_YELLOW, 1);
   if (bannerT > 0) {
     glowText(banner, W / 2, H * .36, U * (banner.length > 12 ? 8.5 : 10), C_MAGENTA, Math.min(1, bannerT));
-    if (noGun()) { drawNoGun(W / 2, H * .36 + U * 9, U * 3); text('Nivel sin armas: roza los obstáculos', W / 2, H * .36 + U * 18, U * 3.6, withAlpha(C_ORANGE, Math.min(1, bannerT))); }
+    if (noGun()) { drawNoGun(W / 2, H * .36 + U * 9, U * 3); text('Nivel sin armas: solo esquiva', W / 2, H * .36 + U * 18, U * 3.6, withAlpha(C_ORANGE, Math.min(1, bannerT))); }
   }
 }
 function drawObjective(y) {
@@ -1315,7 +1316,7 @@ const HELP_TEXT = [
     [H_DOT, 'Con BOMBA RECARGABLE: pulsa el botón de la esquina inferior izquierda (o la tecla B).'],
     [H_DOT, 'Para pausar, sal de la app (o pulsa Esc en el ordenador).']]],
   ['MODOS DE JUEGO', C_MAGENTA, [
-    [H_DOT, 'AVENTURA: 100 niveles en 20 mundos. Empiezan muy fáciles y cada uno es un poco más difícil que el anterior.'],
+    [H_DOT, 'AVENTURA: 100 niveles en 20 mundos. Cada uno es un poco más difícil que el anterior, del 1 al 100.'],
     [H_STAR, 'Gana hasta 3 estrellas por nivel: una por cada escudo que te quede al terminar.'],
     [H_DOT, 'EXPERTO: al superar el nivel 100 se desbloquea. Los mismos niveles, más rápidos y con un escudo menos, con estrellas propias y chatarra x1,5.'],
     [H_DOT, 'MODO LIBRE: partida sin fin. Empieza tranquila y la dificultad sube sola cada 20 segundos. Aguanta todo lo que puedas.']]],
@@ -1325,7 +1326,7 @@ const HELP_TEXT = [
     [H_DOT, 'Destruye: derriba los objetivos antes de que acabe el tiempo.'],
     [H_DOT, 'Estrellas: recoge las estrellas pedidas a tiempo.'],
     [H_DOT, 'Portales: atraviesa los portales a tiempo.'],
-    [H_DOT, 'Laberinto: cruza entre los muros sin chocar; cada choque te quita un escudo.'],
+    [H_DOT, 'Laberinto: cruza entre los muros sin chocar; cada choque te quita un escudo. Aquí no se dispara: solo esquivar.'],
     [H_DOT, 'Jefe: el último nivel de cada mundo. ¡Vacía su barra de vida!']]],
   ['PUNTOS Y RÉCORDS', C_YELLOW, [
     [H_DOT, 'Bonus de rapidez: en los niveles con tiempo y en los jefes, cuanto antes termines más puntos.'],
@@ -1652,8 +1653,8 @@ function drawLevelCard(n) {
   { const mcol = aDiff === 0 ? C_YELLOW : C_RED; font(U * 2.6); const pw = ctx.measureText(MODE_NAMES[aDiff]).width + U * 4; rrPath(cr[2] - U * 3 - pw, cr[1] + U * 2.5, cr[2] - U * 3, cr[1] + U * 7, U * 2.2); fillC(withAlpha(mcol, .25)); ctx.fill(); text(MODE_NAMES[aDiff], cr[2] - U * 3 - pw / 2, cr[1] + U * 5.7, U * 2.6, mcol); }
   const st = P.starsOf(n, aDiff); for (let k = 0; k < 3; k++) drawStarIcon(W / 2 + (k - 1) * U * 9, y + U * 14, U * 3.5, k < st ? C_YELLOW : 0x44FFFFFF);
   text(goal(d), W / 2, y + U * 25, U * 3.8, C_WHITE);
-  if (d.noGun) { font(U * 3.3); drawNoGun(W / 2 - ctx.measureText('Sin armas: solo esquivar').width / 2 - U * 4, y + U * 30, U * 1.6); text('Sin armas: solo esquivar', W / 2, y + U * 31, U * 3.3, C_ORANGE); }
-  else text(d.hits === 1 ? 'Un solo golpe y fuera' : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : d.obj === OBJ_MAZE ? 'Cada choque con la pared: -1 escudo' : (d.hits + prog.up[U_EXTRA]) + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
+  if (d.noGun) { const nt = d.obj === OBJ_MAZE ? 'Sin armas · cada choque con la pared: -1 escudo' : 'Sin armas: solo esquivar'; font(U * 3.3); drawNoGun(W / 2 - ctx.measureText(nt).width / 2 - U * 4, y + U * 30, U * 1.6); text(nt, W / 2, y + U * 31, U * 3.3, C_ORANGE); }
+  else text(d.hits === 1 ? 'Un solo golpe y fuera' : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : (d.hits + prog.up[U_EXTRA]) + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
   { const xm = aDiff === M_EXPERT ? 1.5 : 1, timed = d.timeLimit > 0 || d.obj === OBJ_BOSS;
     text(st === 0 ? 'Primera vez: +' + Math.round(firstWinScrap(n, 1) * xm) + ' a +' + Math.round(firstWinScrap(n, 3) * xm) + ' chatarra' + (timed ? ' · ¡bonus por rapidez!' : ' · bonus si no te dan')
       : timed ? 'Termina antes para sumar bonus de rapidez' : 'Sin golpes: bonus de puntos', W / 2, y + U * 36, U * 2.8, 0xAAFFFFFF); }
