@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '3.9';
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, U = 1, DPR = 1, pr = 4;
@@ -63,7 +63,7 @@ const store = {
 };
 
 // ---------- estados y tipos ----------
-const MENU = 0, PLAYING = 1, PAUSED = 2, OVER = 3, RECORDS = 4, SPLASH = 5, FACES = 6, MAP = 7, LEVEL_END = 8, GARAGE = 9, HELP = 10;
+const MENU = 0, PLAYING = 1, PAUSED = 2, OVER = 3, RECORDS = 4, SPLASH = 5, FACES = 6, MAP = 7, LEVEL_END = 8, GARAGE = 9, HELP = 10, ABOUT = 11;
 const MODE_FREE = 0, MODE_LEVEL = 1, MODE_RECHARGE = 2;
 const METEOR = 0, SPIKE = 1, LASER = 2, WALL = 3, HUNTER = 4, ENEMY = 5, BOSS = 6, PORTAL = 7, MAZE = 8, SPIDER = 9, ALIEN = 10;
 const P_STAR = 0, P_SHIELD = 1, P_SLOW = 2, P_BOMB = 3, P_GUN = 4, P_SCRAP = 5;
@@ -642,6 +642,7 @@ function abandonLevel() { if (mode === MODE_LEVEL) P.onFail(0); openMap(); }
 function handleBack() {
   if (state === GARAGE && garageFromPause) { returnFromGarage(); return; }
   if (state === GARAGE && garageFromEnd) { garageFromEnd = false; state = LEVEL_END; return; }
+  if (state === ABOUT) { goMenu(); return; }
   if (state === PLAYING) { pauseIfPlaying(); return; }
   if (state === PAUSED && mode !== MODE_FREE) { abandonLevel(); return; }
   if (state === PAUSED && mode === MODE_FREE) { suspendFree(); return; }
@@ -1757,7 +1758,7 @@ function render() {
   for (const p of pickups) drawPickup(p.type, p.x, p.y, p.r * (1 + .08 * Math.sin(clock * 6)));
   for (const b of bullets) drawBullet(b);
   if (!neb) for (const b of ebullets) drawEnemyBullet(b);
-  if (state !== OVER && state !== SPLASH && state !== FACES && state !== MAP && state !== GARAGE && state !== HELP && !(state === LEVEL_END && !endWin)) {
+  if (state !== OVER && state !== SPLASH && state !== FACES && state !== MAP && state !== GARAGE && state !== HELP && state !== ABOUT && !(state === LEVEL_END && !endWin)) {
     const visible = invul <= 0 || state !== PLAYING || Math.floor(invul * 12) % 2 === 0;
     if (visible) drawShip(px, py, pr, state === PLAYING ? tilt : Math.sin(clock * 1.3) * 8);
     if ((state === PLAYING || state === PAUSED) && noGun()) drawNoGun(px + pr * 1.7, py - pr * 1.5, U * 1.6);
@@ -1775,7 +1776,7 @@ function render() {
   switch (state) {
     case MENU: drawMenu(); break; case PLAYING: drawHud(); break; case PAUSED: drawHud(); drawPause(); break;
     case OVER: drawOver(); break; case RECORDS: drawRecords(); break; case SPLASH: drawSplash(); break; case FACES: drawFacesScreen(); break;
-    case MAP: drawMap(); break; case LEVEL_END: drawLevelEnd(); break; case GARAGE: drawGarage(); break; case HELP: drawHelp(); break;
+    case MAP: drawMap(); break; case LEVEL_END: drawLevelEnd(); break; case GARAGE: drawGarage(); break; case HELP: drawHelp(); break; case ABOUT: drawAbout(); break;
   }
   if (toastT > 0 && toast) {
     const a = Math.min(1, toastT * 2); font(U * 3.4); const tw = Math.min(W - U * 4, ctx.measureText(toast).width + U * 8);
@@ -1917,6 +1918,23 @@ function wrapText(t, maxW) {
   t.split(' ').forEach(w => { const cand = line ? line + ' ' + w : w; if (ctx.measureText(cand).width > maxW && line) { out.push(line); line = w; } else line = cand; });
   if (line) out.push(line); return out;
 }
+// pantalla ACERCA DE
+function drawAbout() {
+  drawBackArrow();
+  glowText('ACERCA DE', W / 2, U * 11, U * 8, 0xFF9AA4B8, 1);
+  const ty = U * 32;
+  glowText('ESQUIVA', W / 2, ty, U * 12, C_WHITE, 1); glowText('A R C A D E', W / 2, ty + U * 7, U * 4, C_YELLOW, 1);
+  drawShip(W / 2, ty + U * 20, U * 5.5, Math.sin(clock * 1.3) * 8);
+  text('Versión ' + APP_VERSION, W / 2, ty + U * 36, U * 4, C_CYAN);
+  const paras = ['Arcade espacial: esquiva meteoritos, rayos y enemigos, dispara, recoge power-ups, mejora tu nave en el taller y supera los 100 niveles de la Aventura o llega lo más lejos posible en el Modo libre.',
+    'Creado por Juampa.',
+    'Gráficos y sonidos generados por código, sin imágenes ni música de terceros.',
+    'Tu progreso se guarda solo en este dispositivo. A la tabla de récords online solo se envían el nombre que elijas y tus puntuaciones.'];
+  let y = ty + U * 46; font(U * 3.4);
+  for (const p of paras) { font(U * 3.4); for (const ln of wrapText(p, W - U * 16)) { text(ln, W / 2, y, U * 3.4, p.startsWith('Creado') ? C_WHITE : 0xCCFFFFFF); y += U * 4.8; } y += U * 3; }
+  text(COPYRIGHT, W / 2, y + U * 2, U * 3.2, 0x99FFFFFF);
+  drawButton('VOLVER', W / 2, H - U * 14, 0xFF9AA4B8, 1);
+}
 function drawHelp() {
   drawBackArrow();
   glowText('CÓMO JUGAR', W / 2, U * 11, U * 8, C_PURPLE, 1);
@@ -1955,7 +1973,7 @@ function drawHelp() {
   drawButton('¡A JUGAR!', W / 2, H - U * 10, C_CYAN, 1);
 }
 
-function menuButtonsY() { const y0 = H * .13 + U * 33, g = U * 14.5; return [y0, -9999, y0 + g, y0 + g * 2, y0 + g * 3, y0 + g * 4, y0 + g * 5]; }
+function menuButtonsY() { const y0 = H * .13 + U * 33, g = U * 14.5; return [y0, -9999, y0 + g, y0 + g * 2, y0 + g * 3, y0 + g * 4, y0 + g * 5, y0 + g * 6]; }
 function drawMenu() {
   const ty = H * .13, ts = U * 15; font(ts); ctx.textAlign = 'center';
   fillC(withAlpha(C_CYAN, .7)); ctx.fillText('ESQUIVA', W / 2 - U * .8, ty); fillC(withAlpha(C_MAGENTA, .7)); ctx.fillText('ESQUIVA', W / 2 + U * .8, ty);
@@ -1964,7 +1982,7 @@ function drawMenu() {
   const b = menuButtonsY();
   drawButton('MODO AVENTURA', W / 2, b[0], C_MAGENTA, .75 + .25 * Math.sin(clock * 5));
   drawButton(freeSnap ? 'LIBRE · NIVEL ' + freeSnap.level : 'MODO LIBRE', W / 2, b[2], C_CYAN, 1); drawButton('TALLER', W / 2, b[3], C_ORANGE, 1);
-  drawButton('ENEMIGOS (' + faces.list.length + ')', W / 2, b[4], C_GREEN, 1); drawButton('RÉCORDS', W / 2, b[5], C_YELLOW, 1); drawButton('CÓMO JUGAR', W / 2, b[6], C_PURPLE, 1);
+  drawButton('ENEMIGOS (' + faces.list.length + ')', W / 2, b[4], C_GREEN, 1); drawButton('RÉCORDS', W / 2, b[5], C_YELLOW, 1); drawButton('CÓMO JUGAR', W / 2, b[6], C_PURPLE, 1); drawButton('ACERCA DE', W / 2, b[7], 0xFF9AA4B8, 1);
   drawSpeaker(U * 8, U * 8, U * 3, !Sfx.muted);
   if (P.chestAvailable()) drawChest(W - U * 9, U * 9, U * 4.2);
   text(COPYRIGHT, W / 2, H - U * 3, U * 3, 0x99FFFFFF);
@@ -2365,6 +2383,7 @@ cv.addEventListener('pointerdown', e => {
     else if (inButton(x, y, W / 2, b[4])) state = FACES;
     else if (inButton(x, y, W / 2, b[5])) { highlightRank = -1; recTab = aDiff; openRecords(0); }
     else if (inButton(x, y, W / 2, b[6])) { Sfx.play(Sfx.COIN); openHelp(); }
+    else if (inButton(x, y, W / 2, b[7])) { Sfx.play(Sfx.COIN); state = ABOUT; }
   } else if (state === MAP) {
     if (mapInfo > 0) {
       mapDrag = true; const cr = cardRect(), by = cr[3] - U * 28;
@@ -2393,6 +2412,7 @@ cv.addEventListener('pointerdown', e => {
       else if (b.length > 2 && inButton(x, y, W / 2, b[2])) { garageFromEnd = true; touching = false; state = GARAGE; Sfx.play(Sfx.NEAR); }
     }
   } else if (state === GARAGE) { if (dist(x, y, U * 8, U * 8) < U * 7) { if (garageFromPause) returnFromGarage(); else if (garageFromEnd) { garageFromEnd = false; state = LEVEL_END; } else goMenu(); } else garageTap(x, y); }
+  else if (state === ABOUT) { if (dist(x, y, U * 8, U * 8) < U * 7 || inButton(x, y, W / 2, H - U * 14)) goMenu(); }
   else if (state === HELP) { helpLastY = y; helpDownY = y; if (dist(x, y, U * 8, U * 8) < U * 7) goMenu(); }
   else if (state === SPLASH) { if (splashT > .4) leaveSplash(); }
   else if (state === FACES) {
