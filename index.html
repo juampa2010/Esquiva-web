@@ -139,6 +139,9 @@ function vibrate(ms) { try { if (navigator.vibrate && !Sfx.muted) navigator.vibr
 const LEVELS = 100, PER_WORLD = 5, OBJ_SURVIVE = 0, OBJ_KILL = 1, OBJ_STARS = 2, OBJ_PORTAL = 3, OBJ_BOSS = 4, OBJ_PERFECT = 5, OBJ_MAZE = 6;
 // modos de la aventura: campaña normal y EXPERTO (se desbloquea al superar el nivel 100)
 const M_NORMAL = 0, M_EXPERT = 1, MODE_NAMES = ['NORMAL', 'EXPERTO'], OBJ_SQUAD = 7;
+// v3.5: misiones especiales (una por mundo desde el mundo 2)
+const OBJ_RESCUE = 8, OBJ_ESCORT = 9, OBJ_CHASE = 10, OBJ_MOTHER = 11, OBJ_HOLE = 12, OBJ_NEBULA = 13, OBJ_FUEL = 14;
+const SPECIALS = [OBJ_RESCUE, OBJ_ESCORT, OBJ_CHASE, OBJ_HOLE, OBJ_MOTHER, OBJ_NEBULA, OBJ_FUEL];
 // jefes: los Protectores Galácticos, uno por mundo
 const PROTECTORS = ['GLORBAX', 'VORMULH', 'KRAAZ-TUL', 'MOGGRATH', 'XILTHOR', 'ZUBBAROTH', 'NYARGH', 'QUOLLOTH', 'BRAKKUS', 'OOZMAR', 'THRAXIL', 'GURGANTH', 'VELLMOOR', 'SKRIVAX', 'MALGOTH', 'YTHRUZ', 'KORVALAX', 'DRAUGMOR', 'ZEPHRAAL', 'AZATHUL'];
 const WORLDS = ['Cinturón de Asteroides', 'Nebulosa Rosa', 'Tormenta de Rayos', 'La Fortaleza', 'Agujero Negro', 'El Núcleo', 'Cementerio de Naves', 'Lluvia de Cometas', 'Supernova', 'Más Allá',
@@ -189,6 +192,7 @@ function levelDef(n, mode) {
   else { d.obj = OBJ_BOSS; d.target = 1; d.bossHp = Math.round(lerp(60, 400, t)); }
   // laberintos: un nivel en 2 de cada 3 mundos a partir del mundo 3
   if (w >= 2 && w % 3 !== 1 && idx === (w % 3 === 0 ? 0 : 2)) { d.obj = OBJ_MAZE; d.target = Math.round(lerp(45, 95, t)); d.timeLimit = 0; d.hits = n <= 20 ? 4 : 3; d.enemy = lerp(1.33, .5, t); d.bugs = n >= 41; d.noGun = !d.bugs; /* desde el 41 hay arañas que disparan */ }
+  if (w >= 1 && idx === (w % 2 === 0 ? 3 : (w % 3 === 2 ? 3 : 2))) applySpecial(d, SPECIALS[(w - 1) % SPECIALS.length], t);
   if (mode === M_EXPERT) {
     d.speed *= 1.15; d.spawn *= .82; d.enemy *= .82; d.fire *= .78; d.bullet *= 1.12;
     if (d.hits > 1) d.hits = Math.max(2, d.hits - 1);
@@ -197,6 +201,18 @@ function levelDef(n, mode) {
   }
   return d;
 }
+function applySpecial(d, obj, t) {
+  d.obj = obj; d.timeLimit = 0; d.noGun = false; d.bugs = false;
+  switch (obj) {
+    case OBJ_RESCUE: d.target = Math.round(lerp(6, 16, t)); d.timeLimit = Math.round(lerp(55, 95, t)); break;
+    case OBJ_ESCORT: d.target = Math.round(lerp(40, 75, t)); d.bossHp = Math.round(lerp(14, 24, t)); d.spawn *= 1.25; break;
+    case OBJ_CHASE: d.target = 1; d.bossHp = Math.round(lerp(35, 180, t)); d.timeLimit = Math.round(lerp(40, 70, t)); break;
+    case OBJ_MOTHER: d.target = 1; d.turrets = d.n <= 40 ? 3 : d.n <= 75 ? 4 : 5; d.bossHp = Math.round(lerp(30, 150, t)); d.spawn *= 1.5; break;
+    case OBJ_HOLE: case OBJ_NEBULA: d.target = Math.round(lerp(25, 50, t)); break;
+    default: d.target = Math.round(lerp(30, 60, t));
+  }
+}
+function turretHp(d) { return Math.round(lerp(8, 30, (d.n - 1) / (LEVELS - 1))); }
 function bossPar(d) { return 25 + d.bossHp / 5; }
 function firstWinScrap(n, st) { return 12 + 6 * st + (n % PER_WORLD === 0 ? 25 : 0); }
 function rechargeDef() { return { n: 0, world: 5, obj: OBJ_PERFECT, target: 20, timeLimit: 0, hits: 1, noGun: true, tier: 4, speed: 1, spawn: .85, enemy: 1.1, fire: 1, bullet: 1, bossHp: 0 }; }
@@ -209,10 +225,17 @@ function goal(d) {
     case OBJ_PORTAL: return 'Atraviesa ' + d.target + ' portales en ' + d.timeLimit + ' s';
     case OBJ_MAZE: return d.bugs ? 'Cruza el laberinto de las arañas' : 'Cruza el laberinto sin chocar';
     case OBJ_SQUAD: return 'Destruye ' + d.target + ' escuadrones en ' + d.timeLimit + ' s';
+    case OBJ_RESCUE: return 'Rescata ' + d.target + ' cápsulas en ' + d.timeLimit + ' s';
+    case OBJ_ESCORT: return 'Escolta al carguero ' + d.target + ' s';
+    case OBJ_CHASE: return 'Derriba al fugitivo en ' + d.timeLimit + ' s';
+    case OBJ_MOTHER: return 'Destruye la nave nodriza';
+    case OBJ_HOLE: return 'Escapa del agujero negro ' + d.target + ' s';
+    case OBJ_NEBULA: return 'Cruza la nebulosa oscura ' + d.target + ' s';
+    case OBJ_FUEL: return 'Llega a la meta sin agotar el combustible (' + d.target + ' s)';
     default: return 'Derrota a ' + PROTECTORS[d.world % PROTECTORS.length];
   }
 }
-function goalShort(d) { return ['SOBREVIVE', 'DESTRUYE', 'ESTRELLAS', 'PORTALES', 'PROTECTOR', 'INTACTO', 'LABERINTO', 'ESCUADRÓN'][d.obj]; }
+function goalShort(d) { return ['SOBREVIVE', 'DESTRUYE', 'ESTRELLAS', 'PORTALES', 'PROTECTOR', 'INTACTO', 'LABERINTO', 'ESCUADRÓN', 'RESCATE', 'ESCOLTA', 'PERSECUCIÓN', 'NODRIZA', 'AGUJERO NEGRO', 'NEBULOSA', 'COMBUSTIBLE'][d.obj]; }
 
 const prog = (() => {
   const p = Object.assign({ stars: [], xstars: [], cores: MAX_CORES, coresTs: Date.now(), scrap: 0, streak: 0, turboUntil: 0,
@@ -505,7 +528,7 @@ function startGame() {
   lives = FREE_LIVES + prog.up[U_EXTRA]; maxLives = FREE_MAXLIVES + prog.up[U_EXTRA]; shipType = prog.hull === 4 ? 0 : prog.hull; uploadMsg = '';
   combo = 0; kills = 0; invul = 1.5; shieldT = slowT = gunT = 0; shieldT = P.armorSeconds();
   hitsTaken = 0; volley = 0; regenT = 0; absorbReady = P.absorbCooldown() > 0; absorbT = 0; dashCd = 0; lastTapT = -9;
-  missileT = P.missileInterval(); droneT = .5; bombCd = 0; endBase = endSpeedBonus = endCleanBonus = 0; squadOn = false; squadWave = 0; squadNextT = 0;
+  missileT = P.missileInterval(); droneT = .5; bombCd = 0; endBase = endSpeedBonus = endCleanBonus = 0; squadOn = false; squadWave = 0; squadNextT = 0; resetSpecial();
   spawnT = 1; pickupT = 4; enemyT = 7; fireT = .3; px = W / 2; py = H * .8; droneX = px - pr * 2.4; droneY = py + pr; flash = shake = 0;
   newRecord = askedName = savedResult = false; highlightRank = -1; touching = false;
   banner = '¡ESQUIVA!'; bannerT = 1.5; state = PLAYING; updateBg(); Sfx.play(Sfx.START);
@@ -518,7 +541,7 @@ function applyFreeRamp() {
   cSpeed = lerp(FREE_START[0], FREE_END[0], t); cSpawn = lerp(FREE_START[1], FREE_END[1], t); cFire = lerp(FREE_START[2], FREE_END[2], t);
   cBullet = lerp(FREE_START[3], FREE_END[3], t); cEnemy = lerp(FREE_START[4], FREE_END[4], t); cSpread = 6;
 }
-function startLevel(n) { startGame(); mode = MODE_LEVEL; applyDef(levelDef(n, aDiff)); if (def.hits > 1) lives = def.hits + prog.up[U_EXTRA]; maxLives = lives; banner = 'NIVEL ' + n; if (def.noGun) { banner = '¡SOLO ESQUIVA!'; bannerT = 3.2; } if (def.obj === OBJ_PORTAL) { banner = '¡PORTALES!'; portalT = 1.2; cSpawn *= 1.4; } if (def.obj === OBJ_MAZE) { banner = '¡LABERINTO!'; buildMaze(); } if (def.obj === OBJ_BOSS) { spawnBoss(); cSpawn *= 1.6; banner = '¡' + PROTECTORS[def.world % PROTECTORS.length] + '!'; addText('PROTECTOR GALÁCTICO', W / 2, H * .45 + U * 8, C_RED, U * 4.5); } if (def.obj === OBJ_SQUAD) { spawnSquad(false); cSpawn *= 2.2; enemyT = 9999; } }
+function startLevel(n) { startGame(); mode = MODE_LEVEL; applyDef(levelDef(n, aDiff)); if (def.hits > 1) lives = def.hits + prog.up[U_EXTRA]; maxLives = lives; banner = 'NIVEL ' + n; if (def.noGun) { banner = '¡SOLO ESQUIVA!'; bannerT = 3.2; } if (def.obj === OBJ_PORTAL) { banner = '¡PORTALES!'; portalT = 1.2; cSpawn *= 1.4; } if (def.obj === OBJ_MAZE) { banner = '¡LABERINTO!'; buildMaze(); } if (def.obj === OBJ_BOSS) { spawnBoss(); cSpawn *= 1.6; banner = '¡' + PROTECTORS[def.world % PROTECTORS.length] + '!'; addText('PROTECTOR GALÁCTICO', W / 2, H * .45 + U * 8, C_RED, U * 4.5); } if (def.obj === OBJ_SQUAD) { spawnSquad(false); cSpawn *= 2.2; enemyT = 9999; } startSpecial(); }
 function startRecharge() { P.startRecharge(); startGame(); mode = MODE_RECHARGE; applyDef(rechargeDef()); maxLives = lives; absorbReady = false; banner = 'RETO DE RECARGA'; bannerT = 3.2; }
 function clampScroll(v) { return Math.max(0, Math.min((LEVELS - 1) * U * 20 - H * .5, v)); }
 function openMap() {
@@ -561,13 +584,17 @@ function objectiveProgress() {
   switch (def.obj) {
     case OBJ_SURVIVE: case OBJ_PERFECT: return elapsed / t;
     case OBJ_KILL: return kills / t; case OBJ_STARS: return starsGot / t; case OBJ_PORTAL: return portalsGot / t; case OBJ_MAZE: return mazeDist / Math.max(1, mazeTotal);
+    case OBJ_RESCUE: return podsGot / t;
+    case OBJ_ESCORT: case OBJ_HOLE: case OBJ_NEBULA: case OBJ_FUEL: return elapsed / t;
+    case OBJ_CHASE: return fugitiveDown ? 1 : !fugitive ? 0 : .99 * (1 - fugitive.hp / Math.max(1, fugitive.maxHp));
+    case OBJ_MOTHER: { if (motherDown) return 1; const core = turretsLeft === 0 && mother ? 1 - mother.hp / Math.max(1, mother.maxHp) : 0; return .99 * (turretsTotal - turretsLeft + core) / Math.max(1, turretsTotal + 1); }
     case OBJ_SQUAD: { let alive = 0; for (const o of objs) if (o.type === ALIEN) alive++; const cur = squadOn && squadTotal > 0 ? 1 - alive / squadTotal : 0; return Math.min(1, (squadWave + cur) / t); }
     default: return bossDefeated ? 1 : !boss ? 0 : .99 * (1 - boss.hp / Math.max(1, boss.maxHp));
   }
 }
 function checkObjective() {
   if (mode === MODE_FREE || state !== PLAYING) return;
-  if (objectiveProgress() >= 1) levelWin(); else if (def.timeLimit > 0 && elapsed >= def.timeLimit) levelFail('¡Se acabó el tiempo!');
+  if (objectiveProgress() >= 1) levelWin(); else if (def.timeLimit > 0 && elapsed >= def.timeLimit) levelFail(def.obj === OBJ_CHASE ? '¡El fugitivo ha escapado!' : '¡Se acabó el tiempo!');
 }
 function levelWin() {
   state = LEVEL_END; endT = 0; endWin = true; touching = false;
@@ -575,7 +602,7 @@ function levelWin() {
   endLvMsg = ''; endLvRecord = false; endTime = elapsed; endBase = Math.floor(score); endSpeedBonus = endCleanBonus = 0;
   if (mode === MODE_LEVEL) {
     // bonus por rapidez (niveles con límite de tiempo y jefes) y por no recibir golpes
-    const tierMul = (1 + def.tier * .2) * (aDiff === M_EXPERT ? 1.5 : 1), limit = def.obj === OBJ_BOSS ? bossPar(def) : def.timeLimit;
+    const tierMul = (1 + def.tier * .2) * (aDiff === M_EXPERT ? 1.5 : 1), limit = def.obj === OBJ_BOSS || def.obj === OBJ_MOTHER ? bossPar(def) : def.timeLimit;
     if (limit > 0 && elapsed < limit) endSpeedBonus = Math.round((limit - elapsed) * 30 * tierMul);
     if (hitsTaken === 0) endCleanBonus = Math.round(500 * tierMul);
     score += endSpeedBonus + endCleanBonus;
@@ -663,13 +690,14 @@ function update(dt) {
   for (let i = objs.length - 1; i >= 0; i--) {
     const o = objs[i]; updateObj(o, edt);
     if (o.dead || o.y - o.h - o.r > H + U * 20 || o.x < -W * .6 || o.x > W * 1.6 || (o.type === ENEMY && o.y < -U * 30 && o.t > 2)) { if (o.fam && !o.dead) o.fam.spoiled = true; objs.splice(i, 1); continue; }
-    if (state === PLAYING) { collide(o, hitR); if (o.near && !o.nearDone && (o.y - o.h / 2 - o.r) > py + pr) { o.nearDone = true; nearMiss(); } }
+    if (state === PLAYING) { if (freighter) freighterCollide(o); collide(o, hitR); if (o.near && !o.nearDone && (o.y - o.h / 2 - o.r) > py + pr) { o.nearDone = true; nearMiss(); } }
   }
   for (let i = ebullets.length - 1; i >= 0; i--) {
     const b = ebullets[i];
     if (b.kind === 2 && b.t < 2.6) { const dx = px - b.x, dy = py - b.y, d = Math.max(1, Math.hypot(dx, dy)), sp = Math.hypot(b.vx, b.vy); b.vx += (dx / d * sp - b.vx) * Math.min(1, edt * 1.6); b.vy += (dy / d * sp - b.vy) * Math.min(1, edt * 1.6); }
     b.x += b.vx * edt; b.y += b.vy * edt; if (b.kind === 1) b.x += Math.cos(b.t * 7 + b.ang) * U * 32 * edt; b.t += dt;
     if (b.dead || b.y > H + U * 5 || b.y < -U * 10 || b.x < -U * 5 || b.x > W + U * 5) { ebullets.splice(i, 1); continue; }
+    if (state === PLAYING && freighterBlocks(b)) { ebullets.splice(i, 1); continue; }
     if (state === PLAYING && dist(b.x, b.y, px, py) < hitR + b.r) hit(b);
   }
 }
@@ -696,7 +724,7 @@ function updateGame(dt, edt) {
   if (pickupT <= 0 && !maze) { spawnPickup(rnd() * (W - U * 20) + U * 10, -U * 4, speed); pickupT = (6.5 + rnd() * 5.5) * P.luckMul() * (mode !== MODE_FREE && def.obj === OBJ_STARS ? .4 : 1); }
   enemyT -= edt;
   if (enemyT <= 0 && !maze) { let alive = 0; for (const o of objs) if (o.type === ENEMY) alive++; if (alive < 1 + Math.floor(level / 3) && !boss && !squadOn && squadNextT <= 0) spawnEnemy(); enemyT = Math.max(2.8, 8.5 - level * .6) * (.7 + rnd() * .6) * cEnemy; }
-  updateSquad(dt);
+  updateSquad(dt); updateSpecial(dt, edt);
   fireT -= dt;
   if (fireT <= 0 && !noGun()) {
     const rate = [.17, .21, .11, .30]; fireT = rate[shipType] * (gunT > 0 ? .8 : 1) * P.fireMul();
@@ -714,14 +742,15 @@ function updateGame(dt, edt) {
     const b = bullets[i]; if (b.missile) steerMissile(b, dt); b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt;
     if (b.y < -U * 5 || b.dead || b.y > H + U * 5 || b.x < -U * 10 || b.x > W + U * 10 || b.t > 4) { bullets.splice(i, 1); continue; }
     for (const o of objs) {
-      if (o.dead || o.type === PORTAL) continue;
+      if (o.dead || o.type === PORTAL || o.type === FREIGHTER || o.type === CELL || o.type === POD) continue;
+      if (o.type === MOTHER && turretsLeft > 0) { if (dist(b.x, b.y, o.x, o.y) < o.r * 1.25 + b.r) { b.dead = true; spark(b.x, b.y, C_CYAN, 4); break; } continue; }
       if (o.type === MAZE) { if (Math.abs(b.y - o.y) < o.h / 2 && mazeBlocks(o, b.x, b.y, b.r)) { b.dead = true; spark(b.x, b.y, colorOf(o), 4); break; } }
       else if (o.type === WALL || o.type === LASER) {
         if (o.type === LASER && o.warn > 0) continue;
         if (Math.abs(b.x - o.x) < o.w / 2 + b.r && Math.abs(b.y - o.y) < o.h / 2 + b.r) { b.dead = true; spark(b.x, b.y, colorOf(o), 4); break; }
       } else if (o !== b.lastHit && dist(b.x, b.y, o.x, o.y) < o.r + b.r) {
         // LÁSER PERFORANTE: la bala sigue tras atravesar (no a jefes)
-        if (b.pierce > 0 && o.type !== BOSS) { b.pierce--; b.lastHit = o; } else b.dead = true;
+        if (b.pierce > 0 && o.type !== BOSS && o.type !== MOTHER) { b.pierce--; b.lastHit = o; } else b.dead = true;
         o.hp -= b.dmg; o.flashT = .08;
         spark(b.x, b.y, colorOf(o), b.missile ? 14 : 5); if (b.missile) explode(b.x, b.y, C_ORANGE, 12);
         if (o.hp <= 0) kill(o); break;
@@ -765,7 +794,7 @@ function updateUpgrades(dt) {
 }
 function nearestTarget(x, y) {
   let best = null, bd = 1e9;
-  for (const o of objs) { if (o.dead || o.y < 0 || o.type === PORTAL || o.type === MAZE || o.type === WALL || o.type === LASER) continue; const d = dist(x, y, o.x, o.y); if (d < bd) { bd = d; best = o; } }
+  for (const o of objs) { if (o.dead || o.y < 0 || o.type === PORTAL || o.type === MAZE || o.type === WALL || o.type === LASER || o.type === POD || o.type === CELL || o.type === FREIGHTER || (o.type === MOTHER && turretsLeft > 0)) continue; const d = dist(x, y, o.x, o.y); if (d < bd) { bd = d; best = o; } }
   return best;
 }
 function steerMissile(b, dt) {
@@ -800,6 +829,11 @@ function updateObj(o, dt) {
       if (o.face >= 0) o.rot = Math.sin(o.t * 8) * 14 + o.vx / U * .6; else o.rot += 180 * dt; break;
     case BOSS: updateProtector(o, dt); break;
     case ALIEN: updateAlien(o, dt); break;
+    case POD: case CELL: o.y += o.vy * dt; o.x = o.bx + Math.sin(o.t * o.freq + o.blinkPh) * o.amp; break;
+    case FREIGHTER: o.x = W / 2 + Math.sin(o.t * .33) * W * .26; o.y = H * .5 + Math.sin(o.t * .5) * U * 2.5; break;
+    case FUGITIVE: updateFugitive(o, dt); break;
+    case MOTHER: updateMother(o, dt); break;
+    case TURRET: updateTurret(o, dt); break;
     case SPIDER:
       o.y += o.vy * dt; o.x = o.bx + Math.sin(o.t * 2.3 + o.blinkPh) * U * 1.6;
       if (state === PLAYING && o.y > U * 6 && o.y < py - U * 12) { o.fireT -= dt; if (o.fireT <= 0) { addEBulletK(o.x, o.y, Math.atan2(py - o.y, px - o.x), H * .36 * cBullet, 0, 0xFFFF7A2B); o.fireT = (2.6 - def.tier * .12) * (.7 + rnd() * .6); Sfx.play(Sfx.ENEMY_SHOT); } }
@@ -815,6 +849,8 @@ function updateObj(o, dt) {
   }
 }
 function collide(o, hitR) {
+  if (o.type === POD || o.type === CELL) { if (!o.dead && dist(px, py, o.x, o.y) < o.r + hitR * 1.1) collectSpecial(o); return; }
+  if (o.type === FREIGHTER) return;
   if (o.type === PORTAL) {
     if (!o.nearDone && o.y >= py) { o.nearDone = true; o.flashT = .7; if (Math.abs(px - o.x) < o.w / 2 - pr * .4) portalSuccess(o); else { o.hp = -1; addText('¡FALLADO!', o.x, o.y - U * 4, 0xFF888FA0, U * 3.6); } }
     return;
@@ -832,7 +868,7 @@ function collide(o, hitR) {
 function nearMiss() { nearCount++; combo++; comboT = 2; const m = Math.min(combo, 8); score += 15 * m; addText(m > 1 ? 'AL LÍMITE x' + m : '¡POR LOS PELOS!', px, py - pr * 2.5, C_YELLOW, U * 4); Sfx.play(Sfx.NEAR); }
 function hit(o) {
   if (invul > 0) return; o.near = false; o.nearDone = true;
-  const solid = o.type === WALL || o.type === LASER || o.type === BOSS || o.type === MAZE;
+  const solid = o.type === WALL || o.type === LASER || o.type === BOSS || o.type === MAZE || o.type === MOTHER || o.type === TURRET || o.type === FUGITIVE;
   if (o.fam) o.fam.spoiled = true;
   if (shieldT > 0) { shieldT = 0; invul = .8; explode(px, py, C_CYAN, 30); if (!solid) o.dead = true; Sfx.play(Sfx.SHIELD); addText('¡ESCUDO!', px, py - pr * 2.5, C_CYAN, U * 4.5); return; }
   if (absorbReady) { absorbReady = false; absorbT = P.absorbCooldown(); invul = 1; explode(px, py, C_ORANGE, 25); if (!solid) o.dead = true; Sfx.play(Sfx.SHIELD); addText('¡ABSORBIDO!', px, py - pr * 2.5, C_ORANGE, U * 4.2); return; }
@@ -843,7 +879,8 @@ function hit(o) {
 }
 function kill(o) {
   o.dead = true;
-  const base = o.type === BOSS ? 600 : o.type === ENEMY ? 60 : o.type === HUNTER ? 30 : o.type === SPIKE ? 25 : o.type === ALIEN ? (o.mstate === 2 ? 140 : 70) : o.type === SPIDER ? 70 : 10 + Math.floor(o.r / U) * 2;
+  const base = o.type === BOSS ? 600 : o.type === ENEMY ? 60 : o.type === HUNTER ? 30 : o.type === SPIKE ? 25 : o.type === ALIEN ? (o.mstate === 2 ? 140 : 70) : o.type === SPIDER ? 70 : o.type === TURRET ? 120 : o.type === MOTHER ? 800 : o.type === FUGITIVE ? 500 : 10 + Math.floor(o.r / U) * 2;
+  onSpecialKill(o);
   if ((o.type === ALIEN || o.type === SPIDER) && rnd() < .07) spawnPickup(o.x, o.y, H * .35);
   const pts = base * level; score += pts; kills++;
   addText('+' + pts, o.x, o.y, colorOf(o), U * 3.6); explode(o.x, o.y, colorOf(o), o.type === ENEMY ? 45 : 22); Sfx.play(Sfx.EXPLODE);
@@ -894,7 +931,8 @@ function collect(p) {
 function bomb() {
   let keep = null; const stay = [];
   for (const o of objs) {
-    if (o.type === PORTAL || o.type === MAZE) { stay.push(o); continue; }
+    if (o.type === PORTAL || o.type === MAZE || o.type === POD || o.type === CELL || o.type === FREIGHTER) { stay.push(o); continue; }
+    if (o.type === FUGITIVE || o.type === TURRET || o.type === MOTHER) { if (o.type !== MOTHER || turretsLeft === 0) o.hp = Math.max(1, o.hp - Math.max(3, Math.floor(o.maxHp / 8))); o.flashT = .3; stay.push(o); continue; }
     if (o.fam) o.fam.spoiled = true;
     if (o.type === BOSS) { keep = o; o.hp = Math.max(1, o.hp - Math.max(3, Math.floor(o.maxHp / 8))); o.flashT = .3; o.jawT = .5; continue; }
     explode(o.x, o.y, colorOf(o), 15); score += 20 * level; if (o.type !== WALL && o.type !== LASER) kills++;
@@ -1124,6 +1162,207 @@ function drawMazeWall(o) {
   for (const [c, wd] of [[withAlpha(th[1], .3), U * 1.1], [th[1], U * .4]]) { ctx.beginPath(); if (o.bx > 1) { ctx.moveTo(o.bx, b); ctx.lineTo(o.fx, t); } if (o.ty < W - 1) { ctx.moveTo(o.ty, b); ctx.lineTo(o.fy, t); } strokeC(c, wd); ctx.stroke(); }
 }
 
+// ================= v3.5: misiones especiales =================
+const POD = 11, FREIGHTER = 12, FUGITIVE = 13, MOTHER = 14, TURRET = 15, CELL = 16;
+let podsGot = 0, podsLost = 0, turretsLeft = 0, turretsTotal = 0, podT = 1, mineT = 2.5, cellT = 1, fuel = 100, holeX = 0, holeY = 0, holeR = 0;
+let freighter = null, fugitive = null, mother = null, fugitiveDown = false, motherDown = false;
+function isObj(ob) { return mode === MODE_LEVEL && def && def.obj === ob; }
+function isSpecial(ob) { return ob >= OBJ_RESCUE && ob <= OBJ_FUEL; }
+function resetSpecial() { podsGot = podsLost = turretsLeft = turretsTotal = 0; podT = 1; mineT = 2.5; cellT = 1; fuel = 100; freighter = fugitive = mother = null; fugitiveDown = motherDown = false; holeX = W / 2; holeY = H * .4; holeR = U * 5.5; }
+function startSpecial() {
+  if (mode !== MODE_LEVEL || !def) return;
+  const ty = H * .45 + U * 8;
+  switch (def.obj) {
+    case OBJ_RESCUE: banner = '¡RESCATE!'; addText('Recoge las cápsulas tocándolas', W / 2, ty, C_CYAN, U * 3.6); break;
+    case OBJ_ESCORT: { const f = mkObj(); f.type = FREIGHTER; f.w = U * 15; f.h = U * 21; f.r = U * 9; f.x = W / 2; f.y = H * .5; f.hp = f.maxHp = Math.max(1, def.bossHp); objs.push(f); freighter = f; banner = '¡ESCOLTA!'; addText('Protege al carguero aliado', W / 2, ty, C_GREEN, U * 3.8); break; }
+    case OBJ_CHASE: { const f = mkObj(); f.type = FUGITIVE; f.r = U * 4.6; f.x = f.bx = W / 2; f.y = -U * 12; f.hp = f.maxHp = Math.max(1, def.bossHp); f.fireT = 2; objs.push(f); fugitive = f; banner = '¡PERSECUCIÓN!'; addText('¡Derríbalo antes de que escape!', W / 2, ty, C_RED, U * 3.6); break; }
+    case OBJ_MOTHER: spawnMother(); banner = '¡NAVE NODRIZA!'; addText('Torretas primero, luego el núcleo', W / 2, ty, C_ORANGE, U * 3.6); break;
+    case OBJ_HOLE: banner = '¡AGUJERO NEGRO!'; addText('Su gravedad te atrae', W / 2, ty, C_PURPLE, U * 3.8); break;
+    case OBJ_NEBULA: banner = '¡NEBULOSA OSCURA!'; addText('Solo ves lo que tienes cerca', W / 2, ty, C_PURPLE, U * 3.8); break;
+    case OBJ_FUEL: banner = '¡COMBUSTIBLE!'; addText('Recoge las celdas verdes', W / 2, ty, C_LIME, U * 3.8); break;
+    default: return;
+  }
+  bannerT = 3;
+}
+function spawnMother() {
+  const m = mkObj(); m.type = MOTHER; m.r = U * 6; m.x = W / 2; m.y = -U * 24; m.hp = m.maxHp = Math.max(1, def.bossHp); m.fireT = 2; objs.push(m); mother = m;
+  const n = Math.max(3, Math.min(5, def.turrets || 3)), fr = n === 3 ? [-.36, .36, 0] : n === 4 ? [-.38, .38, -.19, .19] : [-.4, .4, -.22, .22, 0];
+  turretsTotal = turretsLeft = n; const hp = turretHp(def);
+  for (let i = 0; i < n; i++) { const t = mkObj(); t.type = TURRET; t.r = U * 3.2; t.fx = fr[i] * W; t.fy = fr[i] === 0 ? U * 12.5 : U * 7; t.x = m.x + t.fx; t.y = m.y + t.fy; t.hp = t.maxHp = hp; t.fireT = 1.5 + i * .7; t.ang = Math.PI / 2; objs.push(t); }
+}
+function fallingThing(type, r, sp) { const p = mkObj(); p.type = type; p.r = r; p.bx = p.x = U * 9 + rnd() * (W - U * 18); p.y = -U * 6; p.vy = sp; p.amp = U * (1.5 + rnd() * 4); p.freq = 1 + rnd(); p.blinkPh = rnd() * 3; objs.push(p); return p; }
+function updateSpecial(dt, edt) {
+  if (mode !== MODE_LEVEL || !def || state !== PLAYING) return;
+  const ob = def.obj;
+  if (ob === OBJ_RESCUE) {
+    podT -= edt; if (podT <= 0) { fallingThing(POD, U * 3.2, H * .2 * Math.min(1.4, cSpeed)); podT = 1.9 + rnd() * .9; }
+    // los disparos enemigos rompen las cápsulas
+    for (const p of objs) {
+      if (p.type !== POD || p.dead || state !== PLAYING) continue;
+      for (const b of ebullets) if (!p.dead && !b.dead && dist(b.x, b.y, p.x, p.y) < b.r + p.r) { b.dead = true; podBreak(p); }
+    }
+  }
+  else if (ob === OBJ_FUEL) {
+    fuel -= (4.6 + def.tier * .38) * dt; cellT -= edt;
+    if (cellT <= 0) { fallingThing(CELL, U * 2.8, H * .26 * Math.min(1.5, cSpeed)); cellT = 1.5 + rnd() * .9; }
+    if (fuel <= 0) { fuel = 0; levelFail('¡Sin combustible!'); }
+  } else if (ob === OBJ_HOLE) {
+    holeX = W / 2 + Math.sin(elapsed * .32) * W * .28; holeY = H * .42 + Math.sin(elapsed * .21 + 1) * H * .1;
+    const k = 1 + def.tier * .06, dx = holeX - px, dy = holeY - py, d = Math.max(U, Math.hypot(dx, dy)), pull = Math.min(U * 60, U * U * 1500 / d) * k;
+    px += dx / d * pull * dt; py += dy / d * pull * dt; clampPlayer();
+    for (const o of objs) {
+      if (o.type !== METEOR && o.type !== SPIKE && o.type !== HUNTER) continue;
+      const ox = holeX - o.x, oy = holeY - o.y, od = Math.max(U, Math.hypot(ox, oy)), f = Math.min(U * 80, U * U * 2200 / od);
+      o.x += ox / od * f * edt; if (o.type === SPIKE) o.bx += ox / od * f * edt; o.y += oy / od * f * edt * .5;
+      if (od < holeR) { o.dead = true; spark(o.x, o.y, C_PURPLE, 6); }
+    }
+    if (dist(px, py, holeX, holeY) < holeR + pr * .4 && invul <= 0) {
+      const dm = mkObj(); dm.type = WALL; dm.x = holeX; dm.y = holeY; hit(dm);
+      const ax = px - holeX, ay = py - holeY, ad = Math.max(1, Math.hypot(ax, ay)); px += ax / ad * U * 18; py += ay / ad * U * 18; clampPlayer();
+    }
+  }
+  if (freighter && freighter.hp <= 0 && state === PLAYING) { explode(freighter.x, freighter.y, C_ORANGE, 60); explode(freighter.x, freighter.y - U * 5, C_YELLOW, 40); freighter.dead = true; freighter = null; shake = U * 4; levelFail('¡El carguero ha sido destruido!'); }
+}
+function freighterCollide(o) {
+  const f = freighter; if (!f || o === f || o.dead || o.lastHit === f) return;
+  let hitIt, dmg;
+  if (o.type === METEOR || o.type === SPIKE || o.type === HUNTER || o.type === ENEMY) {
+    const cx = Math.max(f.x - f.w / 2, Math.min(o.x, f.x + f.w / 2)), cy = Math.max(f.y - f.h / 2, Math.min(o.y, f.y + f.h / 2));
+    hitIt = dist(o.x, o.y, cx, cy) < o.r * .8; dmg = o.type === ENEMY ? 3 : 1;
+    if (hitIt) { o.dead = true; explode(o.x, o.y, colorOf(o), 18); }
+  } else if (o.type === WALL || (o.type === LASER && o.warn <= 0)) {
+    hitIt = Math.abs(o.x - f.x) < (o.w + f.w) / 2 && Math.abs(o.y - f.y) < (o.h + f.h) / 2; dmg = 2; if (hitIt) o.lastHit = f;
+  } else return;
+  if (hitIt) { f.hp -= dmg; f.flashT = .15; shake = Math.max(shake, U * 1.5); Sfx.play(Sfx.HIT); addText('-' + dmg, f.x, f.y - f.h / 2, C_RED, U * 3.4); }
+}
+function freighterBlocks(b) { const f = freighter; if (!f) return false; if (Math.abs(b.x - f.x) < f.w / 2 && Math.abs(b.y - f.y) < f.h / 2) { f.hp--; f.flashT = .12; spark(b.x, b.y, C_GREEN, 6); return true; } return false; }
+function collectSpecial(o) {
+  o.dead = true;
+  if (o.type === POD) { podsGot++; const pts = 150 * level; score += pts; addText('¡RESCATADO! +' + pts, o.x, o.y - U * 3, C_CYAN, U * 3.6); explode(o.x, o.y, C_CYAN, 22); Sfx.play(Sfx.COIN); }
+  else { fuel = Math.min(100, fuel + 26); addText('+COMBUSTIBLE', o.x, o.y - U * 3, C_LIME, U * 3.4); spark(o.x, o.y, C_LIME, 12); Sfx.play(Sfx.POWER); }
+}
+function podBreak(o) { o.dead = true; podsLost++; explode(o.x, o.y, C_WHITE, 20); addText('¡CÁPSULA DESTRUIDA!', o.x, o.y, C_RED, U * 3.6); Sfx.play(Sfx.HIT); vibrate(80); if (podsLost >= 3 && state === PLAYING) levelFail('¡Se han perdido 3 cápsulas!'); }
+function updateFugitive(o, dt) {
+  const top = H * .16;
+  if (o.y < top) { o.y += H * .3 * dt; return; }
+  o.t2 -= dt; if (o.t2 <= 0) { o.bx = o.r * 2 + rnd() * (W - o.r * 4); o.t2 = Math.max(.5, 1 + rnd() * 1.2 - def.tier * .05); }
+  const k = Math.min(1, dt * (2 + def.tier * .15)), nx = o.x + (o.bx - o.x) * k; o.vx = (nx - o.x) / Math.max(dt, 1e-4); o.x = nx;
+  o.y = top + Math.sin(o.t * 1.4) * U * 3;
+  if (state !== PLAYING) return;
+  mineT -= dt;
+  if (mineT <= 0) { const m = mkObj(); m.type = SPIKE; m.r = U * 2.6; m.bx = m.x = o.x; m.y = o.y + o.r; m.vy = H * .24 * cSpeed; m.amp = U * 2; m.freq = 3; m.vr = 200; m.hp = 2; objs.push(m); mineT = Math.max(.55, 1.6 - def.tier * .1) * (.7 + rnd() * .6); }
+  o.fireT -= dt;
+  if (o.fireT <= 0) { addEBulletK(o.x, o.y + o.r, Math.atan2(py - o.y, px - o.x), H * .4 * cBullet, stage() >= 2 ? 1 : 0, 0xFFFF4A4A); o.fireT = (2.4 - def.tier * .1) * (.7 + rnd() * .6); Sfx.play(Sfx.ENEMY_SHOT); }
+  const left = def.timeLimit - elapsed;
+  if (left > 0 && left < 8 && Math.floor(left) !== Math.floor(left + dt)) addText('¡SE ESCAPA!', o.x, o.y + o.r * 2.4, C_RED, U * 3.4);
+}
+function updateMother(o, dt) {
+  const top = H * .14; if (o.y < top) o.y += H * .18 * dt;
+  o.x = W / 2 + Math.sin(o.t * .4) * W * .07;
+  if (state !== PLAYING || turretsLeft > 0 || o.y < top) return;
+  o.fireT -= dt;
+  if (o.fireT <= 0) { const n = 8 + def.tier, off = rnd() * Math.PI * 2; for (let k = 0; k < n; k++) { const a = off + k * Math.PI * 2 / n; if (Math.sin(a) < -.2) continue; addEBulletK(o.x, o.y, a, H * .3 * cBullet, 3, 0xFFFF5A3C); } o.fireT = Math.max(1.3, 3 - def.tier * .15); Sfx.play(Sfx.ENEMY_SHOT); }
+}
+function updateTurret(o, dt) {
+  const m = mother; if (!m || m.dead) { o.dead = true; return; }
+  o.x = m.x + o.fx; o.y = m.y + o.fy;
+  const ta = Math.atan2(py - o.y, px - o.x); o.ang += (ta - o.ang) * Math.min(1, dt * 4);
+  if (state !== PLAYING || m.y < H * .1) return;
+  o.fireT -= dt;
+  if (o.fireT <= 0) {
+    const bx = o.x + Math.cos(o.ang) * o.r * 1.5, by = o.y + Math.sin(o.ang) * o.r * 1.5, kind = stage() >= 3 && rnd() < .4 ? 1 : 0;
+    addEBulletK(bx, by, o.ang, H * .38 * cBullet, kind, 0xFFFFA23C); if (def.tier >= 7) addEBulletK(bx, by, o.ang + .2, H * .38 * cBullet, kind, 0xFFFFA23C);
+    o.fireT = (2.6 - def.tier * .12) * (.7 + rnd() * .6) * cFire; Sfx.play(Sfx.ENEMY_SHOT);
+  }
+}
+function onSpecialKill(o) {
+  if (o.type === TURRET) { turretsLeft--; explode(o.x, o.y, C_ORANGE, 30); if (turretsLeft <= 0 && mother) { addText('¡NÚCLEO EXPUESTO!', mother.x, mother.y + U * 14, C_RED, U * 4.5); mother.fireT = 1.5; Sfx.play(Sfx.POWER); } }
+  if (o.type === MOTHER || o.type === FUGITIVE) {
+    if (o.type === MOTHER) { motherDown = true; mother = null; } else { fugitiveDown = true; fugitive = null; }
+    flash = 1; shake = U * 4; vibrate(400);
+    const spread = o.type === MOTHER ? W * .8 : o.r * 2;
+    for (let k = 0; k < 7; k++) explode(o.x + (rnd() - .5) * spread, o.y + (rnd() - .5) * o.r * 2, k % 2 === 0 ? C_ORANGE : C_YELLOW, 40);
+    for (let k = 0; k < 3; k++) dropScrap(o.x + (k - 1) * U * 5, o.y);
+    ebullets = []; Sfx.play(Sfx.BOMB);
+  }
+}
+// ---- dibujo ----
+function drawPod(o) {
+  const r = o.r, pulse = (o.t * 1.2 + o.blinkPh) % 1;
+  ctx.beginPath(); ctx.arc(o.x, o.y, r * (1.2 + pulse * 1.2), 0, Math.PI * 2); strokeC(withAlpha(C_CYAN, .6 * (1 - pulse)), U * .3); ctx.stroke();
+  ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.sin(o.t * 2 + o.blinkPh) * 15 * Math.PI / 180);
+  rrPath(-r * .7, -r, r * .7, r, r * .7); fillC(0xFFDDE6F0); ctx.fill();
+  fillC(0xFF8A96A8); ctx.fillRect(-r * .66, r * .25, r * 1.32, r * .2);
+  rrPath(-r * .45, -r * .7, r * .45, r * .05, r * .4); fillC(0xFF1B2A44); ctx.fill();
+  ovalF(-r * .11, -r * .4, r * .21, r * .2, withAlpha(C_CYAN, .85));
+  if (Math.floor(o.t * 3 + o.blinkPh) % 2 === 0) circle(0, -r * 1.08, r * .16, C_RED);
+  ctx.restore();
+}
+function drawCell(o) {
+  const r = o.r; glowCircle(o.x, o.y, r * 1.35, C_LIME, U * .3, .4 + .2 * Math.sin(o.t * 6));
+  rrPath(o.x - r * .6, o.y - r, o.x + r * .6, o.y + r, r * .25); fillC(0xFF1C2A12); ctx.fill(); strokeC(C_LIME, U * .35); ctx.stroke();
+  fillC(C_LIME); ctx.fillRect(o.x - r * .25, o.y - r * 1.25, r * .5, r * .25);
+  drawBolt(o.x, o.y, r * .65, C_YELLOW);
+}
+function drawFreighter(o) {
+  const w = o.w, h = o.h, fl = o.flashT > 0; ctx.save(); ctx.translate(o.x, o.y);
+  const f = .8 + .2 * Math.sin(clock * 25);
+  for (let s = -1; s <= 1; s += 2) { ovalF(s * w * .26, h * .45 + h * .14 * f, w * .1, h * .14 * f + h * .01, withAlpha(C_CYAN, .5)); ovalF(s * w * .26, h * .45 + h * .07 * f, w * .05, h * .07 * f + h * .01, 0xDDFFFFFF); }
+  const hull = () => { ctx.beginPath(); ctx.moveTo(0, -h / 2); ctx.lineTo(w * .3, -h * .32); ctx.lineTo(w * .5, -h * .12); ctx.lineTo(w * .5, h * .42); ctx.lineTo(w * .38, h * .5); ctx.lineTo(-w * .38, h * .5); ctx.lineTo(-w * .5, h * .42); ctx.lineTo(-w * .5, -h * .12); ctx.lineTo(-w * .3, -h * .32); ctx.closePath(); };
+  hull(); strokeC(withAlpha(C_GREEN, .25), U * 1.2); ctx.stroke(); fillC(fl ? C_WHITE : 0xFF2B3442); ctx.fill();
+  if (!fl) { const cc = [0xFFE0703A, 0xFF3A8FE0, 0xFFE0C23A, 0xFF5BC27A]; for (let i = 0; i < 4; i++) { const y0 = -h * .1 + i * h * .13; fillC(cc[i % 4]); ctx.fillRect(-w * .42, y0, w * .36, h * .11); fillC(cc[(i + 1) % 4]); ctx.fillRect(w * .06, y0, w * .36, h * .11); } ovalF(0, -h * .29, w * .14, h * .09, 0xFF9FE8FF); }
+  hull(); strokeC(fl ? C_WHITE : C_GREEN, U * .35); ctx.stroke();
+  if (Math.floor(clock * 2) % 2 === 0) { circle(-w * .5, -h * .12, U * .6, C_GREEN); circle(w * .5, -h * .12, U * .6, C_GREEN); }
+  ctx.restore();
+  const bw = w * 1.1, by = o.y - h / 2 - U * 3, fr = Math.max(0, o.hp / o.maxHp);
+  fillC(0xAA000000); ctx.fillRect(o.x - bw / 2, by, bw, U); fillC(fr > .5 ? C_GREEN : fr > .25 ? C_YELLOW : C_RED); ctx.fillRect(o.x - bw / 2, by, bw * fr, U);
+}
+function drawFugitive(o) { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate((180 + Math.max(-25, Math.min(25, o.vx / U * .2))) * Math.PI / 180); drawShipIcon(1, 0, 0, o.r, C_RED, o.flashT > 0, 0); ctx.restore(); }
+function motherPath(hw, hh) { ctx.beginPath(); ctx.moveTo(-hw, -hh * .3); ctx.lineTo(-hw * .75, -hh * 1.3); ctx.lineTo(hw * .75, -hh * 1.3); ctx.lineTo(hw, -hh * .3); ctx.lineTo(hw * .8, hh); ctx.lineTo(hw * .2, hh); ctx.lineTo(hw * .12, hh * 1.75); ctx.lineTo(-hw * .12, hh * 1.75); ctx.lineTo(-hw * .2, hh); ctx.lineTo(-hw * .8, hh); ctx.closePath(); }
+function drawMother(o) {
+  const hw = W * .47, hh = U * 7, fl = o.flashT > 0 && turretsLeft === 0; ctx.save(); ctx.translate(o.x, o.y);
+  motherPath(hw, hh); strokeC(withAlpha(C_ORANGE, .2), U * 1.4); ctx.stroke(); fillC(0xFF1E2430); ctx.fill();
+  motherPath(hw * .86, hh * .7); fillC(0xFF2E3746); ctx.fill();
+  strokeC(0x55FF9A3C, U * .2); ctx.beginPath(); for (let k = -3; k <= 3; k++) { ctx.moveTo(k * hw * .22, -hh * 1.1); ctx.lineTo(k * hw * .22 * 1.05, hh * .8); } ctx.stroke();
+  for (let k = 0; k < 14; k++) { const x = -hw * .7 + k * hw * 1.4 / 13; fillC(Math.floor(clock * 3 + k * .7) % 3 === 0 ? 0xFFFFE9A0 : 0x66FFC060); ctx.fillRect(x - U * .5, -hh * .95, U, hh * .2); }
+  motherPath(hw, hh); strokeC(C_ORANGE, U * .35); ctx.stroke();
+  const r = o.r;
+  if (turretsLeft > 0) { circle(0, 0, r, 0xFF3A1A10); circle(0, 0, r * .45, 0xFFFF6A3C); glowCircle(0, 0, r * 1.25, C_CYAN, U * .4, .55 + .25 * Math.sin(clock * 5)); }
+  else { const p = .5 + .5 * Math.sin(clock * 8); circle(0, 0, r * 1.5, withAlpha(C_RED, .3 + .2 * p)); circle(0, 0, r, fl ? C_WHITE : mixColor(C_RED, C_YELLOW, p)); circle(0, 0, r * .35, C_WHITE); }
+  ctx.restore();
+}
+function drawTurret(o) {
+  const r = o.r, fl = o.flashT > 0;
+  ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + Math.cos(o.ang) * r * 1.6, o.y + Math.sin(o.ang) * r * 1.6); strokeC(fl ? C_WHITE : 0xFF8A93A6, r * .45); ctx.stroke();
+  circle(o.x, o.y, r, fl ? C_WHITE : 0xFF39414F); ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, Math.PI * 2); strokeC(0xFFFFA23C, r * .15); ctx.stroke(); circle(o.x, o.y, r * .35, 0xFFFF5A3C);
+  if (o.hp < o.maxHp) { fillC(0xAA000000); ctx.fillRect(o.x - r, o.y + r * 1.3, r * 2, U * .7); fillC(0xFFFFA23C); ctx.fillRect(o.x - r, o.y + r * 1.3, r * 2 * o.hp / o.maxHp, U * .7); }
+}
+function drawHole() {
+  const x = holeX, y = holeY, r = holeR;
+  for (let i = 6; i >= 1; i--) circle(x, y, r * (1 + i * .9), withAlpha(mixColor(0xFFB46BFF, 0xFFFF8A3C, i / 6), .08));
+  ctx.save(); ctx.translate(x, y); ctx.rotate(clock * 90 * Math.PI / 180);
+  const cols = [0xFFFFB04A, 0xFFFF5AC8, 0xFFB46BFF];
+  for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(0, 0, r * (1.5 + k * .45), r * (.55 + k * .18), 0, k * Math.PI / 3, k * Math.PI / 3 + 250 * Math.PI / 180); strokeC(withAlpha(cols[k], .75), r * .22); ctx.stroke(); }
+  ctx.restore();
+  for (let k = 0; k < 12; k++) { const fr = (clock * .5 + k / 12) % 1, rr = r * (1.2 + (1 - fr) * 2.8), a = clock * 2.2 + k * .52 + fr * 5; circle(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .6, U * .35, 0xCCFFFFFF); }
+  circle(x, y, r, 0xFF000000); ctx.beginPath(); ctx.arc(x, y, r * 1.05, 0, Math.PI * 2); strokeC(withAlpha(0xFFFFD9A0, .85), U * .35); ctx.stroke();
+}
+function drawNebula() {
+  const R = U * 30, g = ctx.createRadialGradient(px, py, 0, px, py, R);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.45, 'rgba(0,0,0,0)'); g.addColorStop(.8, 'rgba(20,8,40,.78)'); g.addColorStop(1, 'rgba(4,2,8,.97)');
+  ctx.fillStyle = g; ctx.fillRect(-U * 10, -U * 10, W + U * 20, H + U * 20);
+}
+function drawSpecialBadge(obj, x, y, s) {
+  switch (obj) {
+    case OBJ_RESCUE: rrPath(x - s * .5, y - s * .8, x + s * .5, y + s * .8, s * .5); fillC(0xFFDDE6F0); ctx.fill(); circle(x, y - s * .2, s * .28, C_CYAN); break;
+    case OBJ_ESCORT: fillC(C_GREEN); ctx.fillRect(x - s * .5, y - s * .4, s, s * 1.2); ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * .5, y - s * .4); ctx.lineTo(x - s * .5, y - s * .4); ctx.closePath(); ctx.fill(); break;
+    case OBJ_CHASE: ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI); drawShipIcon(1, 0, 0, s * .8, C_RED, false, 0); ctx.restore(); break;
+    case OBJ_MOTHER: ctx.save(); ctx.translate(x, y - s * .2); ctx.beginPath(); ctx.moveTo(-s * 1.1, 0); ctx.lineTo(-s * .8, -s * .5); ctx.lineTo(s * .8, -s * .5); ctx.lineTo(s * 1.1, 0); ctx.lineTo(s * .3, s * .7); ctx.lineTo(-s * .3, s * .7); ctx.closePath(); fillC(C_ORANGE); ctx.fill(); circle(0, 0, s * .25, C_RED); ctx.restore(); break;
+    case OBJ_HOLE: ctx.beginPath(); ctx.ellipse(x, y, s, s * .4, 0, 0, Math.PI * 2); strokeC(0xFFFFB04A, s * .25); ctx.stroke(); circle(x, y, s * .45, 0xFF000000); break;
+    case OBJ_NEBULA: circle(x, y, s * .95, 0xFF6A3CB4); circle(x + s * .2, y - s * .1, s * .6, 0xFF0A0414); circle(x - s * .45, y + s * .35, s * .14, C_WHITE); break;
+    case OBJ_FUEL: drawBolt(x, y, s * .85, C_LIME); break;
+  }
+}
 // ---------- generación ----------
 function spawnObstacle(speed) {
   const r = rnd();
@@ -1160,7 +1399,8 @@ function spawnBoss() {
 }
 function addEBullet(x, y, ang, sp) { addEBulletK(x, y, ang, sp, 0, 0); }
 function enemyShoot(o) {
-  const dx = px - o.x, dy = py - o.y, d = Math.hypot(dx, dy); if (d < 1) return;
+  let tx = px, ty = py; if (freighter && rnd() < .5) { tx = freighter.x; ty = freighter.y; } // en la escolta atacan también al carguero
+  const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy); if (d < 1) return;
   o.jawT = .35; const sp = H * .42 * (1 + level * .04) * cBullet, n = level >= cSpread ? 3 : 1, st = stage();
   // el disparo enemigo cambia con el nivel: recto, en onda o en ráfaga doble
   const kind = st >= 2 && rnd() < .3 ? 1 : 0, bursts = st >= 3 && rnd() < .35 ? 2 : 1;
@@ -1308,6 +1548,7 @@ function drawPortal(o) {
   for (let k = 0; k < 6; k++) { const g = clock * 3 + k * Math.PI / 3; circle(o.x + Math.cos(g) * hw, o.y + Math.sin(g) * hh, U * .5, withAlpha(C_WHITE, a)); }
 }
 function drawObj(o) {
+  switch (o.type) { case POD: drawPod(o); return; case CELL: drawCell(o); return; case FREIGHTER: drawFreighter(o); return; case FUGITIVE: drawFugitive(o); return; case MOTHER: drawMother(o); return; case TURRET: drawTurret(o); return; }
   if (o.type === BOSS) { drawProtector(o); return; }
   if (o.type === ALIEN) { drawAlien(o); return; }
   if (o.type === SPIDER) { drawSpider(o); return; }
@@ -1459,10 +1700,13 @@ function render() {
   ctx.save();
   if (shake > 0) ctx.translate((rnd() - .5) * shake * 2, (rnd() - .5) * shake * 2);
   for (const s of stars) { ctx.beginPath(); ctx.arc(s.x, s.y, U * .12 + U * .3 * s.z, 0, Math.PI * 2); ctx.fillStyle = 'rgba(200,225,255,' + ((60 + 195 * s.z) / 255).toFixed(2) + ')'; ctx.fill(); }
-  for (const o of objs) drawObj(o);
+  const inLv = state === PLAYING || state === PAUSED || state === LEVEL_END, neb = inLv && isObj(OBJ_NEBULA);
+  if (inLv && isObj(OBJ_HOLE)) drawHole();
+  for (const o of objs) if (o.type === MOTHER) drawObj(o); // la nodriza, al fondo
+  for (const o of objs) if (o.type !== MOTHER) drawObj(o);
   for (const p of pickups) drawPickup(p.type, p.x, p.y, p.r * (1 + .08 * Math.sin(clock * 6)));
   for (const b of bullets) drawBullet(b);
-  for (const b of ebullets) drawEnemyBullet(b);
+  if (!neb) for (const b of ebullets) drawEnemyBullet(b);
   if (state !== OVER && state !== SPLASH && state !== FACES && state !== MAP && state !== GARAGE && state !== HELP && !(state === LEVEL_END && !endWin)) {
     const visible = invul <= 0 || state !== PLAYING || Math.floor(invul * 12) % 2 === 0;
     if (visible) drawShip(px, py, pr, state === PLAYING ? tilt : Math.sin(clock * 1.3) * 8);
@@ -1473,6 +1717,7 @@ function render() {
   }
   for (const d of debris) drawDebris(d);
   for (const p of parts) circle(p.x, p.y, p.size, withAlpha(p.color, p.life / p.max));
+  if (neb) { drawNebula(); for (const b of ebullets) drawEnemyBullet(b); } // los disparos brillan en la oscuridad
   for (const t of texts) glowText(t.s, t.x, t.y, t.size, t.color, Math.min(1, t.life * 1.5));
   ctx.restore();
   if (slowT > 0 && state === PLAYING) { fillC(0x24B46BFF); ctx.fillRect(0, 0, W, H); }
@@ -1498,6 +1743,8 @@ function drawHud() {
   const bx = W - U * 8, by = U * 8; glowCircle(bx, by, U * 4.5, C_WHITE, U * .3, .7); fillC(0xCCFFFFFF); ctx.fillRect(bx - U * 1.6, by - U * 1.8, U * 1.1, U * 3.6); ctx.fillRect(bx + U * .5, by - U * 1.8, U * 1.1, U * 3.6);
   let y = U * 13;
   if (mode !== MODE_FREE) y = drawObjective(y);
+  if (isObj(OBJ_FUEL)) y = drawTimerBar('COMBUSTIBLE ' + Math.ceil(fuel) + ' %', fuel / 100, fuel < 25 ? (Math.floor(clock * 4) % 2 === 0 ? C_RED : C_ORANGE) : C_LIME, y);
+  if (isObj(OBJ_ESCORT) && freighter) y = drawTimerBar('CARGUERO', freighter.hp / freighter.maxHp, C_GREEN, y);
   const dm = P.durationMul();
   if (shieldT > 0) y = drawTimerBar('ESCUDO', Math.min(1, shieldT / (8 * dm)), C_CYAN, y);
   if (slowT > 0) y = drawTimerBar('LENTO', slowT / (5 * dm), C_PURPLE, y);
@@ -1526,7 +1773,10 @@ function drawObjective(y) {
   let label;
   if (def.obj === OBJ_BOSS) label = PROTECTORS[def.world % PROTECTORS.length];
   else if (def.obj === OBJ_SQUAD) label = 'ESCUADRÓN ' + Math.min(def.target, squadWave + 1) + '/' + def.target;
-  else if (def.obj === OBJ_SURVIVE || def.obj === OBJ_PERFECT) label = goalShort(def) + ' ' + Math.max(0, Math.ceil(def.target - elapsed)) + ' s';
+  else if (def.obj === OBJ_RESCUE) label = 'RESCATE ' + Math.min(podsGot, def.target) + '/' + def.target + (podsLost > 0 ? ' · ROTAS ' + podsLost + '/3' : '');
+  else if (def.obj === OBJ_CHASE) label = 'FUGITIVO';
+  else if (def.obj === OBJ_MOTHER) label = turretsLeft > 0 ? 'TORRETAS ' + (turretsTotal - turretsLeft) + '/' + turretsTotal : '¡NÚCLEO!';
+  else if (def.obj === OBJ_SURVIVE || def.obj === OBJ_PERFECT || def.obj === OBJ_ESCORT || def.obj === OBJ_HOLE || def.obj === OBJ_NEBULA || def.obj === OBJ_FUEL) label = goalShort(def) + ' ' + Math.max(0, Math.ceil(def.target - elapsed)) + ' s';
   else if (def.obj === OBJ_MAZE) label = 'LABERINTO ' + Math.floor(Math.min(1, objectiveProgress()) * 100) + ' %';
   else { const v = def.obj === OBJ_KILL ? kills : def.obj === OBJ_STARS ? starsGot : portalsGot; label = goalShort(def) + ' ' + Math.min(v, def.target) + '/' + def.target; }
   const w = W * .5, x = W / 2 - w / 2, col = def.obj === OBJ_BOSS ? C_RED : WORLD_COLORS[def.world];
@@ -1567,6 +1817,13 @@ const HELP_TEXT = [
     [H_DOT, 'Portales: atraviesa los portales a tiempo.'],
     [H_DOT, 'Laberinto: cruza los pasillos (rectos, en diagonal y con giros) sin chocar; cada choque te quita un escudo. Sin armas, salvo desde el nivel 41, donde hay arañas galácticas que disparan.'],
     [H_DOT, 'Escuadrón: oleadas de cazas alienígenas blindados (aguantan varios impactos; la barra indica su blindaje) que atacan en formación, bajan en picado y disparan. Derribarlos en picado vale el doble.'],
+    [H_DOT, 'Rescate: recoge las cápsulas con supervivientes tocándolas. Tus disparos las atraviesan, pero los disparos enemigos las rompen: si se rompen 3, fallas.'],
+    [H_DOT, 'Escolta: protege al carguero aliado (barra verde) de meteoritos y disparos hasta que acabe el tiempo.'],
+    [H_DOT, 'Persecución: derriba a la nave fugitiva antes de que escape. Huye en zigzag y suelta minas.'],
+    [H_DOT, 'Nave nodriza: destruye sus torretas; entonces su núcleo queda expuesto y puedes destruirlo.'],
+    [H_DOT, 'Agujero negro: su gravedad atrae tu nave y los meteoritos. Si tocas el centro pierdes un escudo.'],
+    [H_DOT, 'Nebulosa oscura: solo ves alrededor de tu nave; los disparos enemigos sí brillan.'],
+    [H_DOT, 'Combustible: se gasta solo; recoge las celdas verdes para no quedarte a cero antes de la meta.'],
     [H_DOT, 'Protector Galáctico: el último nivel de cada mundo. Cada uno es una criatura distinta, con sus propios ataques y movimientos, y son más duros cuanto más avanzas.']]],
   ['PUNTOS Y RÉCORDS', C_YELLOW, [
     [H_DOT, 'Bonus de rapidez: en los niveles con tiempo y en los jefes, cuanto antes termines más puntos.'],
@@ -1802,9 +2059,10 @@ function drawFacesScreen() {
 function nodeY(n) { return H * .84 - (n - 1) * U * 20 + mapScroll; }
 function nodeX(n) { return W / 2 + Math.sin((n - 1) * 1.1) * W * .27; }
 function drawLevelBadge(obj, x, y, s) {
-  if (obj !== OBJ_PORTAL && obj !== OBJ_MAZE && obj !== OBJ_SQUAD) return;
+  if (obj !== OBJ_PORTAL && obj !== OBJ_MAZE && obj !== OBJ_SQUAD && !isSpecial(obj)) return;
   circle(x, y, s * 1.5, 0xEE101526);
-  if (obj === OBJ_SQUAD) drawShipIcon(0, x, y, s * .85, ALIEN_COLS[1], false, 0);
+  if (isSpecial(obj)) drawSpecialBadge(obj, x, y, s);
+  else if (obj === OBJ_SQUAD) drawShipIcon(0, x, y, s * .85, ALIEN_COLS[1], false, 0);
   else if (obj === OBJ_PORTAL) { ctx.beginPath(); ctx.ellipse(x, y, s * 1.05, s * .5, 0, 0, Math.PI * 2); strokeC(C_CYAN, s * .3); ctx.stroke(); }
   else { strokeC(C_YELLOW, s * .25); ctx.beginPath(); ctx.moveTo(x - s, y - s * .6); ctx.lineTo(x + s * .4, y - s * .6); ctx.moveTo(x - s * .4, y); ctx.lineTo(x + s, y); ctx.moveTo(x - s, y + s * .6); ctx.lineTo(x + s * .4, y + s * .6); ctx.stroke(); }
 }
@@ -1898,7 +2156,7 @@ function drawLevelCard(n) {
   const st = P.starsOf(n, aDiff); for (let k = 0; k < 3; k++) drawStarIcon(W / 2 + (k - 1) * U * 9, y + U * 14, U * 3.5, k < st ? C_YELLOW : 0x44FFFFFF);
   text(goal(d), W / 2, y + U * 25, U * 3.8, C_WHITE);
   if (d.noGun) { const nt = d.obj === OBJ_MAZE ? 'Sin armas · cada choque con la pared: -1 escudo' : 'Sin armas: solo esquivar'; font(U * 3.3); drawNoGun(W / 2 - ctx.measureText(nt).width / 2 - U * 4, y + U * 30, U * 1.6); text(nt, W / 2, y + U * 31, U * 3.3, C_ORANGE); }
-  else text(d.obj === OBJ_MAZE && d.bugs ? '¡Arañas que disparan! · choque con la pared: -1 escudo' : d.obj === OBJ_SQUAD ? 'Cazas blindados en formación que bajan en picado' : d.obj === OBJ_BOSS ? 'Protector Galáctico del mundo ' + (d.world + 1) : d.hits === 1 ? 'Un solo golpe y fuera' : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : (d.hits + prog.up[U_EXTRA]) + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
+  else text(d.obj === OBJ_MAZE && d.bugs ? '¡Arañas que disparan! · choque con la pared: -1 escudo' : d.obj === OBJ_SQUAD ? 'Cazas blindados en formación que bajan en picado' : d.obj === OBJ_BOSS ? 'Protector Galáctico del mundo ' + (d.world + 1) : d.obj === OBJ_RESCUE ? 'Los disparos enemigos las rompen: 3 rotas y fallas' : d.obj === OBJ_ESCORT ? 'Que no destruyan al carguero aliado' : d.obj === OBJ_CHASE ? 'Suelta minas al huir · si se acaba el tiempo, escapa' : d.obj === OBJ_MOTHER ? d.turrets + ' torretas protegen el núcleo' : d.obj === OBJ_HOLE ? 'Su gravedad te atrae · no toques el centro' : d.obj === OBJ_NEBULA ? 'Solo verás lo que tengas cerca' : d.obj === OBJ_FUEL ? 'La energía se gasta sola · recoge celdas verdes' : d.hits === 1 ? 'Un solo golpe y fuera' : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : (d.hits + prog.up[U_EXTRA]) + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
   { const xm = aDiff === M_EXPERT ? 1.5 : 1, timed = d.timeLimit > 0 || d.obj === OBJ_BOSS;
     text(st === 0 ? 'Primera vez: +' + Math.round(firstWinScrap(n, 1) * xm) + ' a +' + Math.round(firstWinScrap(n, 3) * xm) + ' chatarra' + (timed ? ' · ¡bonus por rapidez!' : ' · bonus si no te dan')
       : timed ? 'Termina antes para sumar bonus de rapidez' : 'Sin golpes: bonus de puntos', W / 2, y + U * 36, U * 2.8, 0xAAFFFFFF); }
