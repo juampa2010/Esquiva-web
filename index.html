@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '3.9.1';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '3.9.2';
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, U = 1, DPR = 1, pr = 4;
@@ -184,12 +184,12 @@ function levelDef(n, mode) {
   d.hits = n <= 8 ? 5 : n <= 20 ? 4 : 3;
   if (idx === 0) { if (w % 2 === 0) { d.obj = OBJ_SURVIVE; d.target = Math.round(lerp(25, 60, t)); } else { d.obj = OBJ_PERFECT; d.target = Math.round(lerp(18, 35, t)); d.hits = 1; } }
   else if (idx === 1) {
-    if (w % 2 === 1) { d.obj = OBJ_SQUAD; d.target = n <= 30 ? 2 : n <= 70 ? 3 : 4; d.timeLimit = 45 + 40 * d.target; } // escuadrón alienígena
+    if (w % 2 === 1) { d.obj = OBJ_SQUAD; d.target = n <= 30 ? 2 : n <= 70 ? 3 : 4; d.timeLimit = 45 + 80 * d.target; } // escuadrón alienígena
     else { d.obj = OBJ_KILL; d.target = Math.round(lerp(10, 50, t)); d.timeLimit = Math.round(lerp(60, 110, t)); d.enemy *= .6; }
   }
   else if (idx === 2) { d.obj = OBJ_STARS; d.target = Math.round(lerp(6, 22, t)); d.timeLimit = Math.round(lerp(50, 95, t)); }
   else if (idx === 3) { d.obj = OBJ_PORTAL; d.target = Math.round(lerp(9, 24, t)); d.timeLimit = Math.round(lerp(51, 111, t)); }
-  else { d.obj = OBJ_BOSS; d.target = 1; d.bossHp = Math.round(lerp(60, 400, t)); }
+  else { d.obj = OBJ_BOSS; d.target = 1; d.bossHp = Math.round(lerp(120, 800, t)); }
   // laberintos: un nivel en 2 de cada 3 mundos a partir del mundo 3
   if (w >= 2 && w % 3 !== 1 && idx === (w % 3 === 0 ? 0 : 2)) { d.obj = OBJ_MAZE; d.target = Math.round(lerp(45, 95, t)); d.timeLimit = 0; d.hits = n <= 20 ? 4 : 3; d.enemy = lerp(1.33, .5, t); d.bugs = n >= 41; d.noGun = !d.bugs; /* desde el 41 hay arañas que disparan */ }
   if (w >= 1 && idx === (w % 2 === 0 ? 3 : (w % 3 === 2 ? 3 : 2))) applySpecial(d, SPECIALS[(w - 1) % SPECIALS.length], t);
@@ -213,7 +213,7 @@ function applySpecial(d, obj, t) {
   }
 }
 function turretHp(d) { return Math.round(lerp(8, 30, (d.n - 1) / (LEVELS - 1))); }
-function bossPar(d) { return 25 + d.bossHp / 5; }
+function bossPar(d) { return 50 + d.bossHp / 5; }
 function firstWinScrap(n, st) { return 12 + 6 * st + (n % PER_WORLD === 0 ? 25 : 0); }
 function rechargeDef() { return { n: 0, world: 5, obj: OBJ_PERFECT, target: 20, timeLimit: 0, hits: 1, noGun: true, tier: 4, speed: 1, spawn: .85, enemy: 1.1, fire: 1, bullet: 1, bossHp: 0 }; }
 function goal(d) {
@@ -966,7 +966,7 @@ function spawnSquad(small) {
   for (let ri = 0; ri < rows; ri++) for (let ci = 0; ci < cols; ci++) {
     const o = mkObj(); o.type = ALIEN; o.kind = ri === 0 ? 0 : ri < rows - 1 || rows === 2 ? 1 : 2; o.r = U * 3.5;
     o.fx = (ci - (cols - 1) / 2) * sx; o.fy = ri * sy; o.x = squadX + o.fx + (ci % 2 === 0 ? -1 : 1) * W * .55; o.y = -U * 14 - ri * sy;
-    o.mstate = 0; o.t2 = ri * .25 + ci * .07; o.hp = o.maxHp = o.kind === 0 ? 5 + Math.floor(tier / 2) : o.kind === 2 ? 4 + Math.floor(tier / 3) : 3 + Math.floor(tier / 3); o.blinkPh = rnd() * 3; objs.push(o);
+    o.mstate = 0; o.t2 = ri * .25 + ci * .07; o.hp = o.maxHp = 2 * (o.kind === 0 ? 5 + Math.floor(tier / 2) : o.kind === 2 ? 4 + Math.floor(tier / 3) : 3 + Math.floor(tier / 3)); o.blinkPh = rnd() * 3; objs.push(o);
   }
   banner = squadWave === 0 || small ? '¡ESCUADRÓN ALIENÍGENA!' : 'OLEADA ' + (squadWave + 1); bannerT = 2; Sfx.play(Sfx.LEVEL);
 }
