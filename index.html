@@ -482,7 +482,7 @@ let lives = 3, level = 1, combo = 0, kills = 0, score = 0, elapsed = 0, spawnT =
 let invul = 0, shieldT = 0, slowT = 0, gunT = 0, comboT = 0, shake = 0, flash = 0, bannerT = 0, overT = 0, banner = '';
 let newRecord = false, askedName = false, savedResult = false, highlightRank = -1, best = 0;
 // mejoras del taller en partida y desglose de puntos al acabar un nivel
-let hitsTaken = 0, maxLives = 5, volley = 0, regenT = 0, absorbT = 0, absorbReady = false, dashCd = 0, lastTapT = -9, lastDx = 0, lastDy = -1;
+let hitsTaken = 0, maxLives = 5, volley = 0, regenT = 0, absorbT = 0, absorbReady = false, graceHits = 0, dashCd = 0, lastTapT = -9, lastDx = 0, lastDy = -1;
 let missileT = 0, droneX = 0, droneY = 0, droneT = 0, bombCd = 0, endBase = 0, endSpeedBonus = 0, endCleanBonus = 0, endTime = 0;
 // partida del modo libre guardada al ir al menú desde la pausa
 let freeSnap = null, freeAsk = false;
@@ -541,7 +541,7 @@ function applyFreeRamp() {
   cSpeed = lerp(FREE_START[0], FREE_END[0], t); cSpawn = lerp(FREE_START[1], FREE_END[1], t); cFire = lerp(FREE_START[2], FREE_END[2], t);
   cBullet = lerp(FREE_START[3], FREE_END[3], t); cEnemy = lerp(FREE_START[4], FREE_END[4], t); cSpread = 6;
 }
-function startLevel(n) { startGame(); mode = MODE_LEVEL; applyDef(levelDef(n, aDiff)); if (def.hits > 1) lives = def.hits + prog.up[U_EXTRA]; maxLives = lives; banner = 'NIVEL ' + n; if (def.noGun) { banner = '¡SOLO ESQUIVA!'; bannerT = 3.2; } if (def.obj === OBJ_PORTAL) { banner = '¡PORTALES!'; portalT = 1.2; cSpawn *= 1.4; } if (def.obj === OBJ_MAZE) { banner = '¡LABERINTO!'; buildMaze(); } if (def.obj === OBJ_BOSS) { spawnBoss(); cSpawn *= 1.6; banner = '¡' + PROTECTORS[def.world % PROTECTORS.length] + '!'; addText('PROTECTOR GALÁCTICO', W / 2, H * .45 + U * 8, C_RED, U * 4.5); } if (def.obj === OBJ_SQUAD) { spawnSquad(false); cSpawn *= 2.2; enemyT = 9999; } startSpecial(); }
+function startLevel(n) { startGame(); mode = MODE_LEVEL; applyDef(levelDef(n, aDiff)); if (def.hits > 1) lives = def.hits + prog.up[U_EXTRA]; maxLives = lives; graceHits = def.hits === 1 ? prog.up[U_EXTRA] : 0; banner = 'NIVEL ' + n; if (def.noGun) { banner = '¡SOLO ESQUIVA!'; bannerT = 3.2; } if (def.obj === OBJ_PORTAL) { banner = '¡PORTALES!'; portalT = 1.2; cSpawn *= 1.4; } if (def.obj === OBJ_MAZE) { banner = '¡LABERINTO!'; buildMaze(); } if (def.obj === OBJ_BOSS) { spawnBoss(); cSpawn *= 1.6; banner = '¡' + PROTECTORS[def.world % PROTECTORS.length] + '!'; addText('PROTECTOR GALÁCTICO', W / 2, H * .45 + U * 8, C_RED, U * 4.5); } if (def.obj === OBJ_SQUAD) { spawnSquad(false); cSpawn *= 2.2; enemyT = 9999; } startSpecial(); }
 function startRecharge() { P.startRecharge(); startGame(); mode = MODE_RECHARGE; applyDef(rechargeDef()); maxLives = lives; absorbReady = false; banner = 'RETO DE RECARGA'; bannerT = 3.2; }
 function clampScroll(v) { return Math.max(0, Math.min((LEVELS - 1) * U * 20 - H * .5, v)); }
 function openMap() { garageFromEnd = garageFromPause = false;
@@ -874,6 +874,7 @@ function hit(o) {
   const solid = o.type === WALL || o.type === LASER || o.type === BOSS || o.type === MAZE || o.type === MOTHER || o.type === TURRET || o.type === FUGITIVE;
   if (o.fam) o.fam.spoiled = true;
   if (shieldT > 0) { shieldT = 0; invul = .8; explode(px, py, C_CYAN, 30); if (!solid) o.dead = true; Sfx.play(Sfx.SHIELD); addText('¡ESCUDO!', px, py - pr * 2.5, C_CYAN, U * 4.5); return; }
+  if (graceHits > 0) { graceHits--; invul = 1.5; explode(px, py, C_CYAN, 30); if (!solid) o.dead = true; Sfx.play(Sfx.SHIELD); addText(graceHits > 0 ? '¡ESCUDO EXTRA! (quedan ' + graceHits + ')' : '¡ÚLTIMO ESCUDO EXTRA!', px, py - pr * 2.5, C_CYAN, U * 3.8); return; }
   if (absorbReady) { absorbReady = false; absorbT = P.absorbCooldown(); invul = 1; explode(px, py, C_ORANGE, 25); if (!solid) o.dead = true; Sfx.play(Sfx.SHIELD); addText('¡ABSORBIDO!', px, py - pr * 2.5, C_ORANGE, U * 4.2); return; }
   lives--; hitsTaken++; combo = 0; invul = 2; shake = U * 3; flash = .5; vibrate(150); explode(px, py, C_CYAN, 40);
   if (!solid) { o.dead = true; explode(o.x, o.y, colorOf(o), 25); }
@@ -1788,7 +1789,8 @@ function drawHud() {
   glowText(mode === MODE_FREE ? 'NIVEL ' + level : mode === MODE_RECHARGE ? 'RECARGA' : 'NIVEL ' + def.n, U * 4, U * 15.5, U * 3.4, C_CYAN, 1, 'left');
   if (mode === MODE_FREE) text('RÉCORD ' + Math.max(best, Math.floor(score)), U * 4, U * 19.5, U * 2.8, 0xAAFFFFFF, 'left');
   else if (mode === MODE_LEVEL) text(fmtTime(elapsed) + (aDiff === M_EXPERT ? ' · EXPERTO' : ''), U * 4, U * 19.5, U * 2.8, 0xAAFFFFFF, 'left');
-  for (let i = 0; i < lives; i++) drawHeart(W / 2 + (i - (lives - 1) / 2) * U * 6.5, U * 7, U * 2.4);
+  const nIc = lives + (mode === MODE_LEVEL ? graceHits : 0);
+  for (let i = 0; i < nIc; i++) { const hx = W / 2 + (i - (nIc - 1) / 2) * U * 6.5; if (i < lives) drawHeart(hx, U * 7, U * 2.4); else { glowCircle(hx, U * 7, U * 2.3, C_CYAN, U * .35, .9); circle(hx, U * 7, U * 1.9, withAlpha(C_CYAN, .35)); } }
   const bx = W - U * 8, by = U * 8; glowCircle(bx, by, U * 4.5, C_WHITE, U * .3, .7); fillC(0xCCFFFFFF); ctx.fillRect(bx - U * 1.6, by - U * 1.8, U * 1.1, U * 3.6); ctx.fillRect(bx + U * .5, by - U * 1.8, U * 1.1, U * 3.6);
   let y = U * 13;
   if (mode !== MODE_FREE) y = drawObjective(y);
@@ -1861,7 +1863,7 @@ const HELP_TEXT = [
     [H_DOT, 'MODO LIBRE: partida sin fin. Empieza tranquila y la dificultad sube sola cada 20 segundos. Aguanta todo lo que puedas.']]],
   ['OBJETIVOS DE LOS NIVELES', C_YELLOW, [
     [H_DOT, 'Sobrevive: aguanta el tiempo indicado.'],
-    [H_DOT, 'Perfecto: aguanta sin recibir ni un golpe.'],
+    [H_DOT, 'Perfecto: aguanta sin recibir ni un golpe. Te protegen el blindaje, el escudo absorbente, el power-up de escudo y tus ESCUDOS EXTRA (cada uno para un golpe).'],
     [H_DOT, 'Destruye: derriba los objetivos antes de que acabe el tiempo.'],
     [H_DOT, 'Estrellas: recoge las estrellas pedidas a tiempo.'],
     [H_DOT, 'Portales: atraviesa los portales a tiempo.'],
@@ -1997,7 +1999,7 @@ function pauseGarageOk() { return mode === MODE_FREE || mode === MODE_LEVEL; }
 function openGarageFromPause() { garageFromPause = true; gpExtra = prog.up[U_EXTRA]; gpHull = prog.hull; touching = false; state = GARAGE; Sfx.play(Sfx.NEAR); }
 function returnFromGarage() {
   garageFromPause = false;
-  const dE = prog.up[U_EXTRA] - gpExtra; if (dE > 0) { lives += dE; maxLives += dE; }
+  const dE = prog.up[U_EXTRA] - gpExtra; if (dE > 0) { if (mode === MODE_LEVEL && def && def.hits === 1) graceHits += dE; else { lives += dE; maxLives += dE; } }
   if (prog.hull !== gpHull) shipType = prog.hull === 4 ? 0 : prog.hull;
   if (P.absorbCooldown() > 0 && !absorbReady && absorbT <= 0) absorbReady = true;
   state = PAUSED; touching = false;
@@ -2219,7 +2221,7 @@ function drawLevelCard(n) {
   const st = P.starsOf(n, aDiff); for (let k = 0; k < 3; k++) drawStarIcon(W / 2 + (k - 1) * U * 9, y + U * 14, U * 3.5, k < st ? C_YELLOW : 0x44FFFFFF);
   text(goal(d), W / 2, y + U * 25, U * 3.8, C_WHITE);
   if (d.noGun) { const nt = d.obj === OBJ_MAZE ? 'Sin armas · cada choque con la pared: -1 escudo' : 'Sin armas: solo esquivar'; font(U * 3.3); drawNoGun(W / 2 - ctx.measureText(nt).width / 2 - U * 4, y + U * 30, U * 1.6); text(nt, W / 2, y + U * 31, U * 3.3, C_ORANGE); }
-  else text(d.obj === OBJ_MAZE && d.bugs ? '¡Arañas que disparan! · choque con la pared: -1 escudo' : d.obj === OBJ_SQUAD ? 'Cazas blindados en formación que bajan en picado' : d.obj === OBJ_BOSS ? 'Protector Galáctico del mundo ' + (d.world + 1) : d.obj === OBJ_RESCUE ? 'Los disparos enemigos las rompen: 3 rotas y fallas' : d.obj === OBJ_ESCORT ? 'Que no destruyan al carguero aliado' : d.obj === OBJ_CHASE ? 'Suelta minas al huir · si se acaba el tiempo, escapa' : d.obj === OBJ_MOTHER ? d.turrets + ' torretas protegen el núcleo' : d.obj === OBJ_HOLE ? 'Su gravedad te atrae · no toques el centro' : d.obj === OBJ_NEBULA ? 'Solo verás lo que tengas cerca' : d.obj === OBJ_FUEL ? 'La energía se gasta sola · recoge celdas verdes' : d.hits === 1 ? 'Un solo golpe y fuera' : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : (d.hits + prog.up[U_EXTRA]) + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
+  else text(d.obj === OBJ_MAZE && d.bugs ? '¡Arañas que disparan! · choque con la pared: -1 escudo' : d.obj === OBJ_SQUAD ? 'Cazas blindados en formación que bajan en picado' : d.obj === OBJ_BOSS ? 'Protector Galáctico del mundo ' + (d.world + 1) : d.obj === OBJ_RESCUE ? 'Los disparos enemigos las rompen: 3 rotas y fallas' : d.obj === OBJ_ESCORT ? 'Que no destruyan al carguero aliado' : d.obj === OBJ_CHASE ? 'Suelta minas al huir · si se acaba el tiempo, escapa' : d.obj === OBJ_MOTHER ? d.turrets + ' torretas protegen el núcleo' : d.obj === OBJ_HOLE ? 'Su gravedad te atrae · no toques el centro' : d.obj === OBJ_NEBULA ? 'Solo verás lo que tengas cerca' : d.obj === OBJ_FUEL ? 'La energía se gasta sola · recoge celdas verdes' : d.hits === 1 ? (prog.up[U_EXTRA] > 0 ? 'Un golpe y fuera · tus ' + prog.up[U_EXTRA] + ' escudos extra paran golpes' : 'Un solo golpe y fuera') : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : (d.hits + prog.up[U_EXTRA]) + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
   { const xm = aDiff === M_EXPERT ? 1.5 : 1, timed = d.timeLimit > 0 || d.obj === OBJ_BOSS;
     text(st === 0 ? 'Primera vez: +' + Math.round(firstWinScrap(n, 1) * xm) + ' a +' + Math.round(firstWinScrap(n, 3) * xm) + ' chatarra' + (timed ? ' · ¡bonus por rapidez!' : ' · bonus si no te dan')
       : timed ? 'Termina antes para sumar bonus de rapidez' : 'Sin golpes: bonus de puntos', W / 2, y + U * 36, U * 2.8, 0xAAFFFFFF); }
