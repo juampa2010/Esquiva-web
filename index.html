@@ -832,7 +832,7 @@ function updateObj(o, dt) {
     case BOSS: updateProtector(o, dt); break;
     case ALIEN: updateAlien(o, dt); break;
     case POD: case CELL: o.y += o.vy * dt; o.x = o.bx + Math.sin(o.t * o.freq + o.blinkPh) * o.amp; break;
-    case FREIGHTER: o.x = W / 2 + Math.sin(o.t * .33) * W * .26; o.y = H * .5 + Math.sin(o.t * .5) * U * 2.5; break;
+    case FREIGHTER: o.x = W / 2 + Math.sin(o.t * .33) * W * .26; o.y = H * .6 + Math.sin(o.t * .5) * U * 2.5; break;
     case FUGITIVE: updateFugitive(o, dt); break;
     case MOTHER: updateMother(o, dt); break;
     case TURRET: updateTurret(o, dt); break;
@@ -1224,7 +1224,7 @@ function startSpecial() {
   const ty = H * .45 + U * 8;
   switch (def.obj) {
     case OBJ_RESCUE: banner = '¡RESCATE!'; addText('Recoge las cápsulas tocándolas', W / 2, ty, C_CYAN, U * 3.6); break;
-    case OBJ_ESCORT: { const f = mkObj(); f.type = FREIGHTER; f.w = U * 15; f.h = U * 21; f.r = U * 9; f.x = W / 2; f.y = H * .5; f.hp = f.maxHp = Math.max(1, def.bossHp); objs.push(f); freighter = f; banner = '¡ESCOLTA!'; addText('Protege al carguero aliado', W / 2, ty, C_GREEN, U * 3.8); break; }
+    case OBJ_ESCORT: { const f = mkObj(); f.type = FREIGHTER; f.w = U * 15; f.h = U * 21; f.r = U * 9; f.x = W / 2; f.y = H * .6; f.hp = f.maxHp = Math.max(1, def.bossHp); objs.push(f); freighter = f; banner = '¡ESCOLTA!'; addText('Protege al carguero aliado', W / 2, ty, C_GREEN, U * 3.8); break; }
     case OBJ_CHASE: { const f = mkObj(); f.type = FUGITIVE; f.r = U * 4.6; f.x = f.bx = W / 2; f.y = -U * 12; f.hp = f.maxHp = Math.max(1, def.bossHp); f.fireT = 2; objs.push(f); fugitive = f; banner = '¡PERSECUCIÓN!'; addText('¡Derríbalo antes de que escape!', W / 2, ty, C_RED, U * 3.6); break; }
     case OBJ_MOTHER: spawnMother(); banner = '¡NAVE NODRIZA!'; addText('Torretas primero, luego el núcleo', W / 2, ty, C_ORANGE, U * 3.6); break;
     case OBJ_HOLE: banner = '¡AGUJERO NEGRO!'; addText('Su gravedad te atrae', W / 2, ty, C_PURPLE, U * 3.8); break;
@@ -1280,9 +1280,7 @@ function freighterCollide(o) {
     const cx = Math.max(f.x - f.w / 2, Math.min(o.x, f.x + f.w / 2)), cy = Math.max(f.y - f.h / 2, Math.min(o.y, f.y + f.h / 2));
     hitIt = dist(o.x, o.y, cx, cy) < o.r * .8; dmg = o.type === ENEMY ? 3 : 1;
     if (hitIt) { o.dead = true; explode(o.x, o.y, colorOf(o), 18); }
-  } else if (o.type === WALL || (o.type === LASER && o.warn <= 0)) {
-    hitIt = Math.abs(o.x - f.x) < (o.w + f.w) / 2 && Math.abs(o.y - f.y) < (o.h + f.h) / 2; dmg = 2; if (hitIt) o.lastHit = f;
-  } else return;
+  } else return; // las barreras y los láseres no dañan al carguero
   if (hitIt) { f.hp -= dmg; f.flashT = .15; shake = Math.max(shake, U * 1.5); Sfx.play(Sfx.HIT); addText('-' + dmg, f.x, f.y - f.h / 2, C_RED, U * 3.4); }
 }
 function freighterBlocks(b) { const f = freighter; if (!f) return false; if (Math.abs(b.x - f.x) < f.w / 2 && Math.abs(b.y - f.y) < f.h / 2) { f.hp--; f.flashT = .12; spark(b.x, b.y, C_GREEN, 6); return true; } return false; }
@@ -1869,7 +1867,7 @@ const HELP_TEXT = [
     [H_DOT, 'Laberinto: cruza los pasillos (rectos, en diagonal y con giros) sin chocar; cada choque te quita un escudo. Sin armas, salvo desde el nivel 41, donde hay arañas galácticas que disparan.'],
     [H_DOT, 'Escuadrón: oleadas de cazas alienígenas blindados (aguantan varios impactos; la barra indica su blindaje) que atacan en formación, bajan en picado y disparan. Derribarlos en picado vale el doble.'],
     [H_DOT, 'Rescate: recoge las cápsulas con supervivientes tocándolas. Tus disparos las atraviesan, pero los disparos enemigos las rompen: si se rompen 3, fallas.'],
-    [H_DOT, 'Escolta: protege al carguero aliado (barra verde) de meteoritos y disparos hasta que acabe el tiempo.'],
+    [H_DOT, 'Escolta: protege al carguero aliado (barra verde) de meteoritos, enemigos y disparos hasta que acabe el tiempo. Las barreras y los láseres no le hacen daño.'],
     [H_DOT, 'Persecución: derriba a la nave fugitiva antes de que escape. Huye en zigzag y suelta minas.'],
     [H_DOT, 'Nave nodriza: destruye sus torretas; entonces su núcleo queda expuesto y puedes destruirlo.'],
     [H_DOT, 'Agujero negro: su gravedad atrae tu nave y los meteoritos. Si tocas el centro pierdes un escudo.'],
