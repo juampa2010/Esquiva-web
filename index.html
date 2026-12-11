@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '3.9.2';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '3.9.3';
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, U = 1, DPR = 1, pr = 4;
@@ -321,6 +321,9 @@ const P = {
     prog.scrap -= p; prog.up[i]++; this.save(); return UPGRADES[i] + ' mejorado a nivel ' + prog.up[i];
   },
   fireMul() { return 1 - .1 * prog.up[U_CANNON]; },
+  // potencia de fuego relativa a una nave sin mejoras; la vida de escuadrones y Protectores crece con ella
+  firepower() { const u = prog.up, dbl = u[U_DOUBLE] === 0 ? 1 : u[U_DOUBLE] === 1 ? 2 : 3; return (1 / this.fireMul()) * this.damage() * dbl * (1 + .1 * u[U_PIERCE]) + .4 * u[U_MISSILE] + .4 * u[U_DRONE]; },
+  enemyArmorMul() { return Math.pow(Math.max(1, this.firepower()), .6); },
   armorSeconds() { return prog.up[U_ARMOR] === 0 ? 0 : 1 + 3 * prog.up[U_ARMOR]; },
   magnetU() { return prog.up[U_MAGNET] === 0 ? 0 : 10 + 8 * prog.up[U_MAGNET]; },
   luckMul() { return 1 - .12 * prog.up[U_LUCK]; },
@@ -966,7 +969,7 @@ function spawnSquad(small) {
   for (let ri = 0; ri < rows; ri++) for (let ci = 0; ci < cols; ci++) {
     const o = mkObj(); o.type = ALIEN; o.kind = ri === 0 ? 0 : ri < rows - 1 || rows === 2 ? 1 : 2; o.r = U * 3.5;
     o.fx = (ci - (cols - 1) / 2) * sx; o.fy = ri * sy; o.x = squadX + o.fx + (ci % 2 === 0 ? -1 : 1) * W * .55; o.y = -U * 14 - ri * sy;
-    o.mstate = 0; o.t2 = ri * .25 + ci * .07; o.hp = o.maxHp = 2 * (o.kind === 0 ? 5 + Math.floor(tier / 2) : o.kind === 2 ? 4 + Math.floor(tier / 3) : 3 + Math.floor(tier / 3)); o.blinkPh = rnd() * 3; objs.push(o);
+    o.mstate = 0; o.t2 = ri * .25 + ci * .07; o.hp = o.maxHp = Math.round(P.enemyArmorMul() * 2 * (o.kind === 0 ? 5 + Math.floor(tier / 2) : o.kind === 2 ? 4 + Math.floor(tier / 3) : 3 + Math.floor(tier / 3))); o.blinkPh = rnd() * 3; objs.push(o);
   }
   banner = squadWave === 0 || small ? '¡ESCUADRÓN ALIENÍGENA!' : 'OLEADA ' + (squadWave + 1); bannerT = 2; Sfx.play(Sfx.LEVEL);
 }
@@ -1228,7 +1231,7 @@ function startSpecial() {
   switch (def.obj) {
     case OBJ_RESCUE: banner = '¡RESCATE!'; addText('Recoge las cápsulas tocándolas', W / 2, ty, C_CYAN, U * 3.6); break;
     case OBJ_ESCORT: { const f = mkObj(); f.type = FREIGHTER; f.w = U * 15; f.h = U * 21; f.r = U * 9; f.x = W / 2; f.y = H * .6; f.hp = f.maxHp = Math.max(1, def.bossHp); objs.push(f); freighter = f; banner = '¡ESCOLTA!'; addText('Protege al carguero aliado', W / 2, ty, C_GREEN, U * 3.8); break; }
-    case OBJ_CHASE: { const f = mkObj(); f.type = FUGITIVE; f.r = U * 4.6; f.x = f.bx = W / 2; f.y = -U * 12; f.hp = f.maxHp = Math.max(1, def.bossHp); f.fireT = 2; objs.push(f); fugitive = f; banner = '¡PERSECUCIÓN!'; addText('¡Derríbalo antes de que escape!', W / 2, ty, C_RED, U * 3.6); break; }
+    case OBJ_CHASE: { const f = mkObj(); f.type = FUGITIVE; f.r = U * 4.6; f.x = f.bx = W / 2; f.y = -U * 12; f.hp = f.maxHp = Math.max(1, Math.round(def.bossHp * P.enemyArmorMul())); f.fireT = 2; objs.push(f); fugitive = f; banner = '¡PERSECUCIÓN!'; addText('¡Derríbalo antes de que escape!', W / 2, ty, C_RED, U * 3.6); break; }
     case OBJ_MOTHER: spawnMother(); banner = '¡NAVE NODRIZA!'; addText('Torretas primero, luego el núcleo', W / 2, ty, C_ORANGE, U * 3.6); break;
     case OBJ_HOLE: banner = '¡AGUJERO NEGRO!'; addText('Su gravedad te atrae', W / 2, ty, C_PURPLE, U * 3.8); break;
     case OBJ_NEBULA: banner = '¡NEBULOSA OSCURA!'; addText('Solo ves lo que tienes cerca', W / 2, ty, C_PURPLE, U * 3.8); break;
@@ -1238,9 +1241,9 @@ function startSpecial() {
   bannerT = 3;
 }
 function spawnMother() {
-  const m = mkObj(); m.type = MOTHER; m.r = U * 6; m.x = W / 2; m.y = -U * 24; m.hp = m.maxHp = Math.max(1, def.bossHp); m.fireT = 2; objs.push(m); mother = m;
+  const m = mkObj(); m.type = MOTHER; m.r = U * 6; m.x = W / 2; m.y = -U * 24; m.hp = m.maxHp = Math.max(1, Math.round(def.bossHp * P.enemyArmorMul())); m.fireT = 2; objs.push(m); mother = m;
   const n = Math.max(3, Math.min(5, def.turrets || 3)), fr = n === 3 ? [-.36, .36, 0] : n === 4 ? [-.38, .38, -.19, .19] : [-.4, .4, -.22, .22, 0];
-  turretsTotal = turretsLeft = n; const hp = turretHp(def);
+  turretsTotal = turretsLeft = n; const hp = Math.round(turretHp(def) * P.enemyArmorMul());
   for (let i = 0; i < n; i++) { const t = mkObj(); t.type = TURRET; t.r = U * 3.2; t.fx = fr[i] * W; t.fy = fr[i] === 0 ? U * 12.5 : U * 7; t.x = m.x + t.fx; t.y = m.y + t.fy; t.hp = t.maxHp = hp; t.fireT = 1.5 + i * .7; t.ang = Math.PI / 2; objs.push(t); }
 }
 function fallingThing(type, r, sp) { const p = mkObj(); p.type = type; p.r = r; p.bx = p.x = U * 9 + rnd() * (W - U * 18); p.y = -U * 6; p.vy = sp; p.amp = U * (1.5 + rnd() * 4); p.freq = 1 + rnd(); p.blinkPh = rnd() * 3; objs.push(p); return p; }
@@ -1446,7 +1449,7 @@ function dropScrap(x, y) { const p = mkObj(); p.type = P_SCRAP; p.r = U * 2.6; p
 function spawnBoss() {
   // cada mundo tiene su Protector Galáctico (sin caras)
   const o = mkObj(); o.type = BOSS; o.kind = def.world; o.r = U * (10.5 + Math.min(4, def.world / 4)); o.x = W / 2; o.y = -o.r * 1.8; o.ty = H * .2; o.bx = W / 2; o.vx = U * (12 + def.world * 1.5);
-  o.hp = o.maxHp = def.bossHp; o.fireT = 2.2; o.face = -1; o.blinkPh = rnd() * 3; boss = o; objs.push(o); enemyT = 9999;
+  o.hp = o.maxHp = Math.round(def.bossHp * P.enemyArmorMul()); o.fireT = 2.2; o.face = -1; o.blinkPh = rnd() * 3; boss = o; objs.push(o); enemyT = 9999;
 }
 function addEBullet(x, y, ang, sp) { addEBulletK(x, y, ang, sp, 0, 0); }
 function enemyShoot(o) {
@@ -1869,7 +1872,7 @@ const HELP_TEXT = [
     [H_DOT, 'Estrellas: recoge las estrellas pedidas a tiempo.'],
     [H_DOT, 'Portales: atraviesa los portales a tiempo.'],
     [H_DOT, 'Laberinto: cruza los pasillos (rectos, en diagonal y con giros) sin chocar; cada choque te quita un escudo. Sin armas, salvo desde el nivel 41, donde hay arañas galácticas que disparan.'],
-    [H_DOT, 'Escuadrón: oleadas de cazas alienígenas blindados (aguantan varios impactos; la barra indica su blindaje) que atacan en formación, bajan en picado y disparan. Derribarlos en picado vale el doble.'],
+    [H_DOT, 'Escuadrón: oleadas de cazas alienígenas blindados (aguantan varios impactos; la barra indica su blindaje) que atacan en formación, bajan en picado y disparan. Derribarlos en picado vale el doble. Cuanto más armamento tengas, más blindaje traen.'],
     [H_DOT, 'Rescate: recoge las cápsulas con supervivientes tocándolas. Tus disparos las atraviesan, pero los disparos enemigos las rompen: si se rompen 3, fallas.'],
     [H_DOT, 'Escolta: protege al carguero aliado (barra verde) de meteoritos, enemigos y disparos hasta que acabe el tiempo. Las barreras y los láseres no le hacen daño.'],
     [H_DOT, 'Persecución: derriba a la nave fugitiva antes de que escape. Huye en zigzag y suelta minas.'],
