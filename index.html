@@ -544,7 +544,7 @@ function applyFreeRamp() {
 function startLevel(n) { startGame(); mode = MODE_LEVEL; applyDef(levelDef(n, aDiff)); if (def.hits > 1) lives = def.hits + prog.up[U_EXTRA]; maxLives = lives; banner = 'NIVEL ' + n; if (def.noGun) { banner = '¡SOLO ESQUIVA!'; bannerT = 3.2; } if (def.obj === OBJ_PORTAL) { banner = '¡PORTALES!'; portalT = 1.2; cSpawn *= 1.4; } if (def.obj === OBJ_MAZE) { banner = '¡LABERINTO!'; buildMaze(); } if (def.obj === OBJ_BOSS) { spawnBoss(); cSpawn *= 1.6; banner = '¡' + PROTECTORS[def.world % PROTECTORS.length] + '!'; addText('PROTECTOR GALÁCTICO', W / 2, H * .45 + U * 8, C_RED, U * 4.5); } if (def.obj === OBJ_SQUAD) { spawnSquad(false); cSpawn *= 2.2; enemyT = 9999; } startSpecial(); }
 function startRecharge() { P.startRecharge(); startGame(); mode = MODE_RECHARGE; applyDef(rechargeDef()); maxLives = lives; absorbReady = false; banner = 'RETO DE RECARGA'; bannerT = 3.2; }
 function clampScroll(v) { return Math.max(0, Math.min((LEVELS - 1) * U * 20 - H * .5, v)); }
-function openMap() {
+function openMap() { garageFromEnd = garageFromPause = false;
   objs = []; pickups = []; bullets = []; ebullets = []; boss = null; mode = MODE_FREE; def = null; level = 1; updateBg();
   if (!P.expertUnlocked()) aDiff = 0;
   state = MAP; mapInfo = -1; mapScroll = clampScroll((P.maxUnlocked(aDiff) - 1) * U * 20 - H * .3); REC.refreshLevels();
@@ -641,6 +641,7 @@ function levelFail(reason) {
 function abandonLevel() { if (mode === MODE_LEVEL) P.onFail(0); openMap(); }
 function handleBack() {
   if (state === GARAGE && garageFromPause) { returnFromGarage(); return; }
+  if (state === GARAGE && garageFromEnd) { garageFromEnd = false; state = LEVEL_END; return; }
   if (state === PLAYING) { pauseIfPlaying(); return; }
   if (state === PAUSED && mode !== MODE_FREE) { abandonLevel(); return; }
   if (state === PAUSED && mode === MODE_FREE) { suspendFree(); return; }
@@ -1852,7 +1853,7 @@ const HELP_TEXT = [
     [H_DOT, 'Con ESQUIVA RÁPIDA: toca dos veces seguidas (o Mayús en el ordenador) para dar un impulso invulnerable.'],
     [H_DOT, 'Con BOMBA RECARGABLE: pulsa el botón de la esquina inferior izquierda (o la tecla B).'],
     [H_DOT, 'Para pausar, toca el botón de pausa, sal de la app o pulsa Esc en el ordenador.'],
-    [H_DOT, 'En la pausa (modo libre y aventura) puedes entrar al TALLER, mejorar la nave y volver a la partida donde la dejaste.']]],
+    [H_DOT, 'En la pausa (modo libre y aventura) puedes entrar al TALLER, mejorar la nave y volver a la partida donde la dejaste. También al terminar un nivel, superado o no.']]],
   ['MODOS DE JUEGO', C_MAGENTA, [
     [H_DOT, 'AVENTURA: 100 niveles en 20 mundos. Cada uno es un poco más difícil que el anterior, del 1 al 100.'],
     [H_STAR, 'Gana hasta 3 estrellas por nivel: una por cada escudo que te quede al terminar.'],
@@ -2236,7 +2237,8 @@ function drawLevelCard(n) {
   }
   drawButton('CERRAR', W / 2, cr[3] - U * 10, 0xFF888FA0, 1);
 }
-function endButtons() { return [H * .76, H * .76 + U * 15]; }
+let garageFromEnd = false;
+function endButtons() { return mode === MODE_LEVEL ? [H * .72, H * .72 + U * 13, H * .72 + U * 26] : [H * .76, H * .76 + U * 15]; }
 function drawLevelEnd() {
   const a = Math.min(1, endT * 2); ctx.fillStyle = 'rgba(0,0,0,' + (.63 * a).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H);
   const rech = mode === MODE_RECHARGE;
@@ -2274,6 +2276,7 @@ function drawLevelEnd() {
     if (rech) drawButton('MAPA', W / 2, b[0], C_CYAN, 1);
     else if (endWin) { if (def.n < LEVELS) drawButton('SIGUIENTE', W / 2, b[0], C_MAGENTA, .75 + .25 * Math.sin(clock * 5)); drawButton('MAPA', W / 2, b[1], C_CYAN, 1); }
     else { drawButton(P.canPlay() ? 'REINTENTAR' : 'SIN CARGAS', W / 2, b[0], C_MAGENTA, P.canPlay() ? 1 : .3); drawButton('MAPA', W / 2, b[1], C_CYAN, 1); }
+    if (b.length > 2) drawButton('TALLER', W / 2, b[2], C_ORANGE, 1);
   }
 }
 
@@ -2385,8 +2388,9 @@ cv.addEventListener('pointerdown', e => {
         if (endWin && def.n >= LEVELS) { /* último nivel */ }
         else if (P.canPlay()) startLevel(next); else { toast = 'Sin cargas: espera o prueba el reto de recarga'; toastT = 2.5; }
       } else if (inButton(x, y, W / 2, b[1])) openMap();
+      else if (b.length > 2 && inButton(x, y, W / 2, b[2])) { garageFromEnd = true; touching = false; state = GARAGE; Sfx.play(Sfx.NEAR); }
     }
-  } else if (state === GARAGE) { if (dist(x, y, U * 8, U * 8) < U * 7) { if (garageFromPause) returnFromGarage(); else goMenu(); } else garageTap(x, y); }
+  } else if (state === GARAGE) { if (dist(x, y, U * 8, U * 8) < U * 7) { if (garageFromPause) returnFromGarage(); else if (garageFromEnd) { garageFromEnd = false; state = LEVEL_END; } else goMenu(); } else garageTap(x, y); }
   else if (state === HELP) { helpLastY = y; helpDownY = y; if (dist(x, y, U * 8, U * 8) < U * 7) goMenu(); }
   else if (state === SPLASH) { if (splashT > .4) leaveSplash(); }
   else if (state === FACES) {
