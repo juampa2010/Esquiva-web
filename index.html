@@ -1962,7 +1962,7 @@ function drawMenu() {
   glowText('ESQUIVA', W / 2, ty, ts, C_WHITE, 1); glowText('A R C A D E', W / 2, ty + U * 7, U * 4, C_YELLOW, 1);
   drawStatusBar(ty + U * 15);
   const b = menuButtonsY();
-  drawButton('AVENTURA', W / 2, b[0], C_MAGENTA, .75 + .25 * Math.sin(clock * 5));
+  drawButton('MODO AVENTURA', W / 2, b[0], C_MAGENTA, .75 + .25 * Math.sin(clock * 5));
   drawButton(freeSnap ? 'LIBRE · NIVEL ' + freeSnap.level : 'MODO LIBRE', W / 2, b[2], C_CYAN, 1); drawButton('TALLER', W / 2, b[3], C_ORANGE, 1);
   drawButton('ENEMIGOS (' + faces.list.length + ')', W / 2, b[4], C_GREEN, 1); drawButton('RÉCORDS', W / 2, b[5], C_YELLOW, 1); drawButton('CÓMO JUGAR', W / 2, b[6], C_PURPLE, 1);
   drawSpeaker(U * 8, U * 8, U * 3, !Sfx.muted);
