@@ -181,7 +181,7 @@ function levelDef(n, mode) {
   d.hits = n <= 8 ? 5 : n <= 20 ? 4 : 3;
   if (idx === 0) { if (w % 2 === 0) { d.obj = OBJ_SURVIVE; d.target = Math.round(lerp(25, 60, t)); } else { d.obj = OBJ_PERFECT; d.target = Math.round(lerp(18, 35, t)); d.hits = 1; } }
   else if (idx === 1) {
-    if (w % 2 === 1) { d.obj = OBJ_SQUAD; d.target = n <= 30 ? 2 : n <= 70 ? 3 : 4; d.timeLimit = 40 + 28 * d.target; } // escuadrón alienígena
+    if (w % 2 === 1) { d.obj = OBJ_SQUAD; d.target = n <= 30 ? 2 : n <= 70 ? 3 : 4; d.timeLimit = 45 + 40 * d.target; } // escuadrón alienígena
     else { d.obj = OBJ_KILL; d.target = Math.round(lerp(10, 50, t)); d.timeLimit = Math.round(lerp(60, 110, t)); d.enemy *= .6; }
   }
   else if (idx === 2) { d.obj = OBJ_STARS; d.target = Math.round(lerp(6, 22, t)); d.timeLimit = Math.round(lerp(50, 95, t)); }
@@ -843,7 +843,7 @@ function hit(o) {
 }
 function kill(o) {
   o.dead = true;
-  const base = o.type === BOSS ? 600 : o.type === ENEMY ? 60 : o.type === HUNTER ? 30 : o.type === SPIKE ? 25 : o.type === ALIEN ? (o.mstate === 2 ? 80 : 40) : o.type === SPIDER ? 70 : 10 + Math.floor(o.r / U) * 2;
+  const base = o.type === BOSS ? 600 : o.type === ENEMY ? 60 : o.type === HUNTER ? 30 : o.type === SPIKE ? 25 : o.type === ALIEN ? (o.mstate === 2 ? 140 : 70) : o.type === SPIDER ? 70 : 10 + Math.floor(o.r / U) * 2;
   if ((o.type === ALIEN || o.type === SPIDER) && rnd() < .07) spawnPickup(o.x, o.y, H * .35);
   const pts = base * level; score += pts; kills++;
   addText('+' + pts, o.x, o.y, colorOf(o), U * 3.6); explode(o.x, o.y, colorOf(o), o.type === ENEMY ? 45 : 22); Sfx.play(Sfx.EXPLODE);
@@ -921,9 +921,9 @@ function spawnSquad(small) {
   const sx = Math.min(W * .115, U * 10.5), sy = U * 8.5;
   squadOn = true; squadX = W / 2; squadY = H * .1; squadDir = rnd() < .5 ? 1 : -1; squadHalfW = (cols - 1) / 2 * sx + U * 4; squadDiveT = 3.5; squadShootT = 2.5; squadTotal = rows * cols;
   for (let ri = 0; ri < rows; ri++) for (let ci = 0; ci < cols; ci++) {
-    const o = mkObj(); o.type = ALIEN; o.kind = ri === 0 ? 0 : ri < rows - 1 || rows === 2 ? 1 : 2; o.r = U * 3.3;
+    const o = mkObj(); o.type = ALIEN; o.kind = ri === 0 ? 0 : ri < rows - 1 || rows === 2 ? 1 : 2; o.r = U * 3.5;
     o.fx = (ci - (cols - 1) / 2) * sx; o.fy = ri * sy; o.x = squadX + o.fx + (ci % 2 === 0 ? -1 : 1) * W * .55; o.y = -U * 14 - ri * sy;
-    o.mstate = 0; o.t2 = ri * .25 + ci * .07; o.hp = o.maxHp = o.kind === 0 ? 2 + Math.floor(tier / 4) : 1 + Math.floor(tier / 5); o.blinkPh = rnd() * 3; objs.push(o);
+    o.mstate = 0; o.t2 = ri * .25 + ci * .07; o.hp = o.maxHp = o.kind === 0 ? 5 + Math.floor(tier / 2) : o.kind === 2 ? 4 + Math.floor(tier / 3) : 3 + Math.floor(tier / 3); o.blinkPh = rnd() * 3; objs.push(o);
   }
   banner = squadWave === 0 || small ? '¡ESCUADRÓN ALIENÍGENA!' : 'OLEADA ' + (squadWave + 1); bannerT = 2; Sfx.play(Sfx.LEVEL);
 }
@@ -1030,13 +1030,32 @@ function drawProtector(o) {
   ctx.restore();
 }
 // alienígena del escuadrón, estilo pixel-art con dos fotogramas
-const ALIEN_ART = [['..1111..', '.111111.', '11.11.11', '11111111', '..1..1..', '.1.11.1.', '1.1..1.1'], ['1..11..1', '1.1111.1', '11.11.11', '11111111', '.111111.', '.1....1.', '1......1'], ['...11...', '..1111..', '.11..11.', '11111111', '..1111..', '.1.11.1.', '1.1..1.1']];
-const ALIEN_ART2 = [['..1111..', '.111111.', '11.11.11', '11111111', '.1.11.1.', '1......1', '.1....1.'], ['..1..1..', '1.1111.1', '11.11.11', '11111111', '.111111.', '..1..1..', '.1....1.'], ['...11...', '..1111..', '.11..11.', '11111111', '..1..1..', '.1.11.1.', '.1....1.']];
-function drawAlienArt(art, x, y, r, col) { const q = r * 2 / 8; fillC(col); art.forEach((row, yy) => { for (let xx = 0; xx < row.length; xx++) if (row[xx] === '1') ctx.fillRect(x - r + xx * q, y - r * .9 + yy * q, q * .92, q * .92); }); }
+// naves del escuadrón: cazas futuristas (medio contorno; el morro apunta hacia abajo)
+const SHIP_HALF = [[0, 1.05, .3, .45, .55, .35, 1.2, -.05, 1.12, -.5, .6, -.38, .38, -.9, 0, -.7], [0, 1.1, .2, .4, .45, .2, 1.0, .7, .78, -.15, .3, -.45, .22, -.95, 0, -.8], [0, .75, .45, .6, 1.25, .25, 1.2, -.25, .75, -.2, .5, -.75, .2, -.6, 0, -.55]];
+const SHIP_ENG = [[.25, -.82], [.17, -.88], [.36, -.68]], SHIP_TIP = [[1.16, -.28], [.92, .55], [1.22, 0]];
+function shipPath(kind, r, sc) { const h = SHIP_HALF[kind % 3]; ctx.beginPath(); ctx.moveTo(h[0] * r * sc, h[1] * r * sc); for (let i = 2; i < h.length; i += 2) ctx.lineTo(h[i] * r * sc, h[i + 1] * r * sc); for (let i = h.length - 4; i >= 2; i -= 2) ctx.lineTo(-h[i] * r * sc, h[i + 1] * r * sc); ctx.closePath(); }
+function ovalF(x, y, rx, ry, c) { fillC(c); ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
+function drawShipIcon(kind, x, y, r, col, flash, ph) {
+  const k = kind % 3; ctx.save(); ctx.translate(x, y);
+  const fl = .75 + .25 * Math.sin(clock * 30 + ph), e = SHIP_ENG[k];
+  for (let sg = -1; sg <= 1; sg += 2) { const ex = sg * e[0] * r, ey = e[1] * r; ovalF(ex, ey - r * .29 * fl, r * .16, r * .34 * fl, withAlpha(col, .45)); ovalF(ex, ey - r * .16 * fl, r * .07, r * .18 * fl, 0xDDFFFFFF); }
+  shipPath(k, r, 1); strokeC(withAlpha(col, .22), r * .28); ctx.stroke(); fillC(flash ? C_WHITE : 0xFF232A37); ctx.fill();
+  if (!flash) {
+    shipPath(k, r, .62); fillC(0xFF3B4659); ctx.fill();
+    const t = SHIP_TIP[k]; strokeC(withAlpha(col, .55), r * .045); ctx.beginPath();
+    ctx.moveTo(r * .2, r * .1); ctx.lineTo(t[0] * r * .92, t[1] * r); ctx.moveTo(-r * .2, r * .1); ctx.lineTo(-t[0] * r * .92, t[1] * r); ctx.moveTo(0, -r * .55); ctx.lineTo(0, -r * .05); ctx.stroke();
+  }
+  shipPath(k, r, 1); strokeC(flash ? C_WHITE : col, r * .075); ctx.stroke();
+  const cy = k === 1 ? .45 : k === 2 ? .22 : .3, cw = k === 2 ? .22 : .13;
+  ovalF(0, r * cy, r * (cw + .06), r * .3, withAlpha(col, .35)); ovalF(0, r * cy, r * cw, r * .22, flash ? C_WHITE : mixColor(col, C_WHITE, .55));
+  if (Math.floor(clock * 2.5 + ph) % 2 === 0) { const t = SHIP_TIP[k]; circle(-t[0] * r, t[1] * r, r * .09, 0xFFFF3B3B); circle(t[0] * r, t[1] * r, r * .09, 0xFF3BFF7A); }
+  ctx.restore();
+}
 function drawAlien(o) {
-  const art = Math.floor(clock * 3 + o.blinkPh) % 2 === 0 ? ALIEN_ART[o.kind % 3] : ALIEN_ART2[o.kind % 3], col = o.flashT > 0 ? C_WHITE : ALIEN_COLS[o.kind % 3];
+  const col = ALIEN_COLS[o.kind % 3];
   ctx.save(); ctx.translate(o.x, o.y); if (o.mstate === 2) ctx.rotate(Math.max(-35, Math.min(35, -o.vx / U * 1.2)) * Math.PI / 180);
-  circle(0, 0, o.r * 1.35, withAlpha(col, .18)); drawAlienArt(art, 0, 0, o.r, col); ctx.restore();
+  drawShipIcon(o.kind, 0, 0, o.r, col, o.flashT > 0, o.blinkPh); ctx.restore();
+  if (o.hp < o.maxHp && o.hp > 0) { const w = o.r * 1.6, y = o.y - o.r * 1.35; fillC(0xAA000000); ctx.fillRect(o.x - w / 2, y, w, U * .7); fillC(col); ctx.fillRect(o.x - w / 2, y, w * o.hp / o.maxHp, U * .7); }
 }
 // araña galáctica de los laberintos avanzados
 function drawSpider(o) {
@@ -1547,7 +1566,7 @@ const HELP_TEXT = [
     [H_DOT, 'Estrellas: recoge las estrellas pedidas a tiempo.'],
     [H_DOT, 'Portales: atraviesa los portales a tiempo.'],
     [H_DOT, 'Laberinto: cruza los pasillos (rectos, en diagonal y con giros) sin chocar; cada choque te quita un escudo. Sin armas, salvo desde el nivel 41, donde hay arañas galácticas que disparan.'],
-    [H_DOT, 'Escuadrón: oleadas de alienígenas en formación que bajan en picado y disparan. Derribarlos en picado vale el doble.'],
+    [H_DOT, 'Escuadrón: oleadas de cazas alienígenas blindados (aguantan varios impactos; la barra indica su blindaje) que atacan en formación, bajan en picado y disparan. Derribarlos en picado vale el doble.'],
     [H_DOT, 'Protector Galáctico: el último nivel de cada mundo. Cada uno es una criatura distinta, con sus propios ataques y movimientos, y son más duros cuanto más avanzas.']]],
   ['PUNTOS Y RÉCORDS', C_YELLOW, [
     [H_DOT, 'Bonus de rapidez: en los niveles con tiempo y en los jefes, cuanto antes termines más puntos.'],
@@ -1785,7 +1804,7 @@ function nodeX(n) { return W / 2 + Math.sin((n - 1) * 1.1) * W * .27; }
 function drawLevelBadge(obj, x, y, s) {
   if (obj !== OBJ_PORTAL && obj !== OBJ_MAZE && obj !== OBJ_SQUAD) return;
   circle(x, y, s * 1.5, 0xEE101526);
-  if (obj === OBJ_SQUAD) { const q = s * 1.8 / 8; fillC(ALIEN_COLS[1]); ALIEN_ART[1].forEach((row, yy) => { for (let xx = 0; xx < 8; xx++) if (row[xx] === '1') ctx.fillRect(x - s * .9 + xx * q, y - s * .8 + yy * q, q * .9, q * .9); }); }
+  if (obj === OBJ_SQUAD) drawShipIcon(0, x, y, s * .85, ALIEN_COLS[1], false, 0);
   else if (obj === OBJ_PORTAL) { ctx.beginPath(); ctx.ellipse(x, y, s * 1.05, s * .5, 0, 0, Math.PI * 2); strokeC(C_CYAN, s * .3); ctx.stroke(); }
   else { strokeC(C_YELLOW, s * .25); ctx.beginPath(); ctx.moveTo(x - s, y - s * .6); ctx.lineTo(x + s * .4, y - s * .6); ctx.moveTo(x - s * .4, y); ctx.lineTo(x + s, y); ctx.moveTo(x - s, y + s * .6); ctx.lineTo(x + s * .4, y + s * .6); ctx.stroke(); }
 }
@@ -1879,7 +1898,7 @@ function drawLevelCard(n) {
   const st = P.starsOf(n, aDiff); for (let k = 0; k < 3; k++) drawStarIcon(W / 2 + (k - 1) * U * 9, y + U * 14, U * 3.5, k < st ? C_YELLOW : 0x44FFFFFF);
   text(goal(d), W / 2, y + U * 25, U * 3.8, C_WHITE);
   if (d.noGun) { const nt = d.obj === OBJ_MAZE ? 'Sin armas · cada choque con la pared: -1 escudo' : 'Sin armas: solo esquivar'; font(U * 3.3); drawNoGun(W / 2 - ctx.measureText(nt).width / 2 - U * 4, y + U * 30, U * 1.6); text(nt, W / 2, y + U * 31, U * 3.3, C_ORANGE); }
-  else text(d.obj === OBJ_MAZE && d.bugs ? '¡Arañas que disparan! · choque con la pared: -1 escudo' : d.obj === OBJ_SQUAD ? 'Alienígenas en formación que bajan en picado' : d.obj === OBJ_BOSS ? 'Protector Galáctico del mundo ' + (d.world + 1) : d.hits === 1 ? 'Un solo golpe y fuera' : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : (d.hits + prog.up[U_EXTRA]) + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
+  else text(d.obj === OBJ_MAZE && d.bugs ? '¡Arañas que disparan! · choque con la pared: -1 escudo' : d.obj === OBJ_SQUAD ? 'Cazas blindados en formación que bajan en picado' : d.obj === OBJ_BOSS ? 'Protector Galáctico del mundo ' + (d.world + 1) : d.hits === 1 ? 'Un solo golpe y fuera' : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : (d.hits + prog.up[U_EXTRA]) + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
   { const xm = aDiff === M_EXPERT ? 1.5 : 1, timed = d.timeLimit > 0 || d.obj === OBJ_BOSS;
     text(st === 0 ? 'Primera vez: +' + Math.round(firstWinScrap(n, 1) * xm) + ' a +' + Math.round(firstWinScrap(n, 3) * xm) + ' chatarra' + (timed ? ' · ¡bonus por rapidez!' : ' · bonus si no te dan')
       : timed ? 'Termina antes para sumar bonus de rapidez' : 'Sin golpes: bonus de puntos', W / 2, y + U * 36, U * 2.8, 0xAAFFFFFF); }
