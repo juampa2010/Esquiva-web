@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '3.9.3';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '1.0';
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, U = 1, DPR = 1, pr = 4;
@@ -519,7 +519,8 @@ function updateBg() {
   bgGrad = ctx.createLinearGradient(0, 0, 0, H); bgGrad.addColorStop(0, cs(p[0])); bgGrad.addColorStop(1, cs(p[1]));
 }
 
-function randomFace() { const ok = faces.list.filter(f => f.ready); if (!ok.length || rnd() >= FACE_CHANCE) return -1; return faces.list.indexOf(ok[Math.floor(rnd() * ok.length)]); }
+function randomFace() { return -1; } // v1.0: sin caras
+function randomFaceOld() { const ok = faces.list.filter(f => f.ready); if (!ok.length || rnd() >= FACE_CHANCE) return -1; return faces.list.indexOf(ok[Math.floor(rnd() * ok.length)]); }
 function faceOf(o) { if (o.face < 0 || o.face >= faces.list.length) return null; const f = faces.list[o.face]; return f && f.ready && f.bmp ? f : null; }
 
 // ---------- inicio de partida ----------
@@ -708,7 +709,8 @@ function update(dt) {
     if (state === PLAYING && dist(b.x, b.y, px, py) < hitR + b.r) hit(b);
   }
 }
-function randomFaceAny() { const ok = faces.list.filter(f => f.ready); return ok.length ? faces.list.indexOf(ok[Math.floor(rnd() * ok.length)]) : -1; }
+function randomFaceAny() { return -1; }
+function randomFaceAnyOld() { const ok = faces.list.filter(f => f.ready); return ok.length ? faces.list.indexOf(ok[Math.floor(rnd() * ok.length)]) : -1; }
 
 function updateGame(dt, edt) {
   elapsed += dt; score += dt * 10 * level; toastT = Math.max(0, toastT - dt);
@@ -965,7 +967,7 @@ let squadOn = false, squadWave = 0, squadTotal = 0, squadX = 0, squadY = 0, squa
 function spawnSquad(small) {
   const tier = tierNow(), rows = small ? 2 + (level >= 9 ? 1 : 0) : 3 + (tier >= 5 ? 1 : 0) + (tier >= 8 ? 1 : 0), cols = small ? 6 : 6 + (tier >= 6 ? 1 : 0) + (tier >= 9 ? 1 : 0);
   const sx = Math.min(W * .115, U * 10.5), sy = U * 8.5;
-  squadOn = true; squadX = W / 2; squadY = H * .1; squadDir = rnd() < .5 ? 1 : -1; squadHalfW = (cols - 1) / 2 * sx + U * 4; squadDiveT = 3.5; squadShootT = 2.5; squadTotal = rows * cols;
+  squadOn = true; squadX = W / 2; squadY = H * .16; squadDir = rnd() < .5 ? 1 : -1; squadHalfW = (cols - 1) / 2 * sx + U * 4; squadDiveT = 3.5; squadShootT = 2.5; squadTotal = rows * cols;
   for (let ri = 0; ri < rows; ri++) for (let ci = 0; ci < cols; ci++) {
     const o = mkObj(); o.type = ALIEN; o.kind = ri === 0 ? 0 : ri < rows - 1 || rows === 2 ? 1 : 2; o.r = U * 3.5;
     o.fx = (ci - (cols - 1) / 2) * sx; o.fy = ri * sy; o.x = squadX + o.fx + (ci % 2 === 0 ? -1 : 1) * W * .55; o.y = -U * 14 - ri * sy;
@@ -988,7 +990,7 @@ function updateSquad(dt) {
   squadX += squadDir * U * (8 + tier * 1.2) * dt;
   if (squadX - squadHalfW < U * 2) { squadX = U * 2 + squadHalfW; squadDir = 1; }
   if (squadX + squadHalfW > W - U * 2) { squadX = W - U * 2 - squadHalfW; squadDir = -1; }
-  squadY = H * .1 + Math.sin(clock * .9) * U * 2;
+  squadY = H * .16 + Math.sin(clock * .9) * U * 2;
   if (state !== PLAYING) return;
   squadDiveT -= dt;
   if (squadDiveT <= 0 && inForm > 0) {
@@ -1028,6 +1030,7 @@ function updateProtector(o, dt) {
   else if (mv === 4) { o.x += (W / 2 + Math.cos(t * .9) * W * .3 - o.x) * k3; o.y += (o.ty + Math.sin(t * .9) * H * .08 - o.y) * k3; }
   else { o.x += o.vx * spd * dt; if (o.x < o.r) { o.x = o.r; o.vx = Math.abs(o.vx); } if (o.x > W - o.r) { o.x = W - o.r; o.vx = -Math.abs(o.vx); } o.y += (o.ty - o.y) * Math.min(1, dt * 2); }
   o.x = Math.max(o.r * .6, Math.min(W - o.r * .6, o.x));
+  if (o.mstate !== 0) o.y = Math.max(o.y, H * .05 + o.r * 1.35); // nunca pegado al borde superior
   if (o.fx > 0) { o.fx -= dt; o.fy -= dt; if (o.fy <= 0) { o.fy = .07; o.ang += .52; for (let k = 0; k < 2; k++) addEBulletK(o.x, o.y, o.ang + k * Math.PI, H * .3 * cBullet, 0, bossGlow(w)); } }
   if (state === PLAYING) { o.fireT -= dt; if (o.fireT <= 0) { bossAttack(o, frac); o.fireT = (frac > .5 ? 1.8 : 1.15) * lerp(1, .7, Math.min(1, tierNow() / 10)) * cFire; } }
 }
@@ -1127,6 +1130,9 @@ function drawProtector(o) {
   if (open > .3) { const dl = r * (.25 + .2 * Math.sin(t * 2)), dxx = mw * .3 + Math.sin(t * 3) * r * .03; ctx.beginPath(); ctx.moveTo(mw * .3, my + mh * .7); ctx.lineTo(dxx, my + mh * .7 + dl); strokeC(0x88CFEFC0, r * .025); ctx.stroke(); circle(dxx, my + mh * .7 + dl, r * .035, 0x88CFEFC0); }
   ctx.restore();
 }
+// naves del escuadrón: cazas futuristas (medio contorno; el morro apunta hacia abajo)
+const SHIP_HALF = [[0, 1.05, .3, .45, .55, .35, 1.2, -.05, 1.12, -.5, .6, -.38, .38, -.9, 0, -.7], [0, 1.1, .2, .4, .45, .2, 1.0, .7, .78, -.15, .3, -.45, .22, -.95, 0, -.8], [0, .75, .45, .6, 1.25, .25, 1.2, -.25, .75, -.2, .5, -.75, .2, -.6, 0, -.55]];
+const SHIP_ENG = [[.25, -.82], [.17, -.88], [.36, -.68]], SHIP_TIP = [[1.16, -.28], [.92, .55], [1.22, 0]];
 function shipPath(kind, r, sc) { const h = SHIP_HALF[kind % 3]; ctx.beginPath(); ctx.moveTo(h[0] * r * sc, h[1] * r * sc); for (let i = 2; i < h.length; i += 2) ctx.lineTo(h[i] * r * sc, h[i + 1] * r * sc); for (let i = h.length - 4; i >= 2; i -= 2) ctx.lineTo(-h[i] * r * sc, h[i + 1] * r * sc); ctx.closePath(); }
 function ovalF(x, y, rx, ry, c) { fillC(c); ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
 function drawShipIcon(kind, x, y, r, col, flash, ph) {
@@ -1448,7 +1454,7 @@ function spawnEnemy() {
 function dropScrap(x, y) { const p = mkObj(); p.type = P_SCRAP; p.r = U * 2.6; p.bx = Math.max(U * 8, Math.min(W - U * 8, x)); p.x = p.bx; p.y = y; p.vy = H * .3; p.amp = U * 2; pickups.push(p); }
 function spawnBoss() {
   // cada mundo tiene su Protector Galáctico (sin caras)
-  const o = mkObj(); o.type = BOSS; o.kind = def.world; o.r = U * (10.5 + Math.min(4, def.world / 4)); o.x = W / 2; o.y = -o.r * 1.8; o.ty = H * .2; o.bx = W / 2; o.vx = U * (12 + def.world * 1.5);
+  const o = mkObj(); o.type = BOSS; o.kind = def.world; o.r = U * (10.5 + Math.min(4, def.world / 4)); o.x = W / 2; o.y = -o.r * 1.8; o.ty = H * .18 + o.r * 1.4; o.bx = W / 2; o.vx = U * (12 + def.world * 1.5);
   o.hp = o.maxHp = Math.round(def.bossHp * P.enemyArmorMul()); o.fireT = 2.2; o.face = -1; o.blinkPh = rnd() * 3; boss = o; objs.push(o); enemyT = 9999;
 }
 function addEBullet(x, y, ang, sp) { addEBulletK(x, y, ang, sp, 0, 0); }
@@ -1898,7 +1904,7 @@ const HELP_TEXT = [
     [H_DOT, 'Meteoritos: las rocas grandes se rompen en trozos. Destruye la roca y todos sus trozos para ganar un bonus.'],
     [H_DOT, 'Láseres: primero avisan con una línea de puntos y un triángulo con «!» y luego cae el rayo. Su color cambia según el mundo. ¡Apártate!'],
     [H_DOT, 'Muros, pinchos y cazadores que te persiguen.'],
-    [H_DOT, 'Naves y caras enemigas que te disparan; sus disparos cambian (rectos, en onda, en ráfaga) al avanzar.'],
+    [H_DOT, 'Naves enemigas que te disparan; sus disparos cambian (rectos, en onda, en ráfaga) al avanzar.'],
     [H_DOT, 'Modo libre: cada 3 niveles llega un escuadrón alienígena.']]],
   ['CARGAS (AVENTURA)', C_ORANGE, [
     [H_BOLT, 'Cada vez que fallas un nivel pierdes 1 carga. Ganar no gasta cargas.'],
@@ -1910,8 +1916,7 @@ const HELP_TEXT = [
     [H_DOT, 'Reto de recarga: aguanta 20 s sin golpes para recuperar cargas.']]],
   ['TALLER', C_SILVER, [
     [H_DOT, 'MEJORAS: gasta chatarra en MOTOR (agilidad, esquiva rápida), ARMAS (cadencia, potencia, disparo doble, láser perforante, misiles), DEFENSA (blindaje, escudos extra, regeneración, escudo absorbente) y EXTRAS (imán, suerte, duración, dron, bomba recargable).'],
-    [H_DOT, 'NAVES: nuevas al superar los niveles 5, 15, 30 y 50. Pinturas y estelas con estrellas o chatarra.'],
-    [H_DOT, 'ENEMIGOS: añade fotos de caras y aparecerán como enemigos enfadados.']]],
+    [H_DOT, 'NAVES: nuevas al superar los niveles 5, 15, 30 y 50. Pinturas y estelas con estrellas o chatarra.']]],
 ];
 function openHelp() { helpScroll = 0; objs = []; pickups = []; bullets = []; ebullets = []; state = HELP; }
 function leaveSplash() { if (!store.get('help_seen', false)) { store.set('help_seen', true); openHelp(); } else state = MENU; }
@@ -1986,7 +1991,7 @@ function drawMenu() {
   const b = menuButtonsY();
   drawButton('MODO AVENTURA', W / 2, b[0], C_MAGENTA, .75 + .25 * Math.sin(clock * 5));
   drawButton(freeSnap ? 'LIBRE · NIVEL ' + freeSnap.level : 'MODO LIBRE', W / 2, b[2], C_CYAN, 1); drawButton('TALLER', W / 2, b[3], C_ORANGE, 1);
-  drawButton('ENEMIGOS (' + faces.list.length + ')', W / 2, b[4], C_GREEN, 1); drawButton('RÉCORDS', W / 2, b[5], C_YELLOW, 1); drawButton('CÓMO JUGAR', W / 2, b[6], C_PURPLE, 1); drawButton('ACERCA DE', W / 2, b[7], 0xFF9AA4B8, 1);
+  drawButton('RÉCORDS', W / 2, b[4], C_YELLOW, 1); drawButton('CÓMO JUGAR', W / 2, b[5], C_PURPLE, 1); drawButton('ACERCA DE', W / 2, b[6], 0xFF9AA4B8, 1);
   drawSpeaker(U * 8, U * 8, U * 3, !Sfx.muted);
   if (P.chestAvailable()) drawChest(W - U * 9, U * 9, U * 4.2);
   text(COPYRIGHT, W / 2, H - U * 3, U * 3, 0x99FFFFFF);
@@ -2384,10 +2389,9 @@ cv.addEventListener('pointerdown', e => {
     else if (inButton(x, y, W / 2, b[0])) openMap();
     else if (inButton(x, y, W / 2, b[2])) { if (freeSnap) { freeAsk = true; Sfx.play(Sfx.NEAR); } else startGame(); }
     else if (inButton(x, y, W / 2, b[3])) state = GARAGE;
-    else if (inButton(x, y, W / 2, b[4])) state = FACES;
-    else if (inButton(x, y, W / 2, b[5])) { highlightRank = -1; recTab = aDiff; openRecords(0); }
-    else if (inButton(x, y, W / 2, b[6])) { Sfx.play(Sfx.COIN); openHelp(); }
-    else if (inButton(x, y, W / 2, b[7])) { Sfx.play(Sfx.COIN); state = ABOUT; }
+    else if (inButton(x, y, W / 2, b[4])) { highlightRank = -1; recTab = aDiff; openRecords(0); }
+    else if (inButton(x, y, W / 2, b[5])) { Sfx.play(Sfx.COIN); openHelp(); }
+    else if (inButton(x, y, W / 2, b[6])) { Sfx.play(Sfx.COIN); state = ABOUT; }
   } else if (state === MAP) {
     if (mapInfo > 0) {
       mapDrag = true; const cr = cardRect(), by = cr[3] - U * 28;
