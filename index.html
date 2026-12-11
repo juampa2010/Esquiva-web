@@ -640,6 +640,7 @@ function levelFail(reason) {
 }
 function abandonLevel() { if (mode === MODE_LEVEL) P.onFail(0); openMap(); }
 function handleBack() {
+  if (state === GARAGE && garageFromPause) { returnFromGarage(); return; }
   if (state === PLAYING) { pauseIfPlaying(); return; }
   if (state === PAUSED && mode !== MODE_FREE) { abandonLevel(); return; }
   if (state === PAUSED && mode === MODE_FREE) { suspendFree(); return; }
@@ -669,6 +670,7 @@ function update(dt) {
     if (endWin) for (let k = 0; k < endStars; k++) { const at = .5 + k * .45; if (before < at && endT >= at) { Sfx.play(Sfx.COIN); explode(W / 2 + (k - 1) * U * 18, H * .3, C_YELLOW, 25); } }
   }
   if (state === SPLASH) { splashT += dt; if (splashT > 3.2) leaveSplash(); return; }
+  if (state === GARAGE && garageFromPause) return; // la partida queda congelada mientras estás en el taller
   if (state === MENU || state === RECORDS || state === FACES || state === MAP || state === GARAGE) {
     px = W / 2 + Math.sin(clock * 1.3) * U * 12; py = H * .88 + Math.sin(clock * 2.6) * U;
     spawnT -= dt;
@@ -1851,7 +1853,8 @@ const HELP_TEXT = [
     [H_DOT, 'La nave dispara sola.'],
     [H_DOT, 'Con ESQUIVA RÁPIDA: toca dos veces seguidas (o Mayús en el ordenador) para dar un impulso invulnerable.'],
     [H_DOT, 'Con BOMBA RECARGABLE: pulsa el botón de la esquina inferior izquierda (o la tecla B).'],
-    [H_DOT, 'Para pausar, sal de la app (o pulsa Esc en el ordenador).']]],
+    [H_DOT, 'Para pausar, toca el botón de pausa, sal de la app o pulsa Esc en el ordenador.'],
+    [H_DOT, 'En la pausa (modo libre y aventura) puedes entrar al TALLER, mejorar la nave y volver a la partida donde la dejaste.']]],
   ['MODOS DE JUEGO', C_MAGENTA, [
     [H_DOT, 'AVENTURA: 100 niveles en 20 mundos. Cada uno es un poco más difícil que el anterior, del 1 al 100.'],
     [H_STAR, 'Gana hasta 3 estrellas por nivel: una por cada escudo que te quede al terminar.'],
@@ -1989,12 +1992,25 @@ function drawSplash() {
   text('Todos los derechos reservados', W / 2, H * .68 + U * 6, U * 3, withAlpha(C_WHITE, a2 * .6));
   text('Toca para empezar', W / 2, H * .9, U * 3, withAlpha(C_WHITE, a2 * .5));
 }
+// ---- TALLER desde la pausa ----
+let garageFromPause = false, gpExtra = 0, gpHull = 0;
+function pauseGarageOk() { return mode === MODE_FREE || mode === MODE_LEVEL; }
+function openGarageFromPause() { garageFromPause = true; gpExtra = prog.up[U_EXTRA]; gpHull = prog.hull; touching = false; state = GARAGE; Sfx.play(Sfx.NEAR); }
+function returnFromGarage() {
+  garageFromPause = false;
+  const dE = prog.up[U_EXTRA] - gpExtra; if (dE > 0) { lives += dE; maxLives += dE; }
+  if (prog.hull !== gpHull) shipType = prog.hull === 4 ? 0 : prog.hull;
+  if (P.absorbCooldown() > 0 && !absorbReady && absorbT <= 0) absorbReady = true;
+  state = PAUSED; touching = false;
+}
 function drawPause() {
   fillC(0xAA000000); ctx.fillRect(0, 0, W, H);
   glowText('PAUSA', W / 2, H * .42, U * 13, C_CYAN, 1); text('Toca para continuar', W / 2, H * .5, U * 4, 0xDDFFFFFF);
-  drawButton(mode === MODE_LEVEL ? 'ABANDONAR' : mode === MODE_RECHARGE ? 'SALIR' : 'MENÚ', W / 2, H * .62, C_RED, 1);
-  if (mode === MODE_LEVEL && !P.turbo()) text('Abandonar cuesta 1 carga', W / 2, H * .62 + U * 11, U * 3, 0xAAFFFFFF);
-  else if (mode === MODE_FREE) text('La partida se guarda: mejora la nave y continúa', W / 2, H * .62 + U * 11, U * 3, 0xAAFFFFFF);
+  let qy = H * .62;
+  if (pauseGarageOk()) { drawButton('TALLER', W / 2, H * .6, C_ORANGE, 1); text('Mejora la nave y sigue jugando', W / 2, H * .6 + U * 10, U * 2.8, 0xAAFFFFFF); qy = H * .6 + U * 20; }
+  drawButton(mode === MODE_LEVEL ? 'ABANDONAR' : mode === MODE_RECHARGE ? 'SALIR' : 'MENÚ', W / 2, qy, C_RED, 1);
+  if (mode === MODE_LEVEL && !P.turbo()) text('Abandonar cuesta 1 carga', W / 2, qy + U * 11, U * 3, 0xAAFFFFFF);
+  else if (mode === MODE_FREE) text('MENÚ guarda la partida para continuarla después', W / 2, qy + U * 11, U * 3, 0xAAFFFFFF);
 }
 function overButtons() { const y0 = H * .66; return qualifies(Math.floor(score)) ? [y0 - U * 17, y0, y0 + U * 17] : [-1, y0, y0 + U * 17]; }
 function drawOver() {
@@ -2372,7 +2388,7 @@ cv.addEventListener('pointerdown', e => {
         else if (P.canPlay()) startLevel(next); else { toast = 'Sin cargas: espera o prueba el reto de recarga'; toastT = 2.5; }
       } else if (inButton(x, y, W / 2, b[1])) openMap();
     }
-  } else if (state === GARAGE) { if (dist(x, y, U * 8, U * 8) < U * 7) goMenu(); else garageTap(x, y); }
+  } else if (state === GARAGE) { if (dist(x, y, U * 8, U * 8) < U * 7) { if (garageFromPause) returnFromGarage(); else goMenu(); } else garageTap(x, y); }
   else if (state === HELP) { helpLastY = y; helpDownY = y; if (dist(x, y, U * 8, U * 8) < U * 7) goMenu(); }
   else if (state === SPLASH) { if (splashT > .4) leaveSplash(); }
   else if (state === FACES) {
@@ -2390,7 +2406,9 @@ cv.addEventListener('pointerdown', e => {
       lastTapT = clock; touching = true; lastTx = x; lastTy = y;
     }
   } else if (state === PAUSED) {
-    if (inButton(x, y, W / 2, H * .62)) { if (mode === MODE_FREE) suspendFree(); else abandonLevel(); }
+    const qy = pauseGarageOk() ? H * .6 + U * 20 : H * .62;
+    if (pauseGarageOk() && inButton(x, y, W / 2, H * .6)) openGarageFromPause();
+    else if (inButton(x, y, W / 2, qy)) { if (mode === MODE_FREE) suspendFree(); else abandonLevel(); }
     else { state = PLAYING; touching = false; }
   } else if (state === OVER && overT > 1.2) {
     const b = overButtons();
