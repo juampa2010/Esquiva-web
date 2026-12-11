@@ -65,7 +65,7 @@ const store = {
 // ---------- estados y tipos ----------
 const MENU = 0, PLAYING = 1, PAUSED = 2, OVER = 3, RECORDS = 4, SPLASH = 5, FACES = 6, MAP = 7, LEVEL_END = 8, GARAGE = 9, HELP = 10;
 const MODE_FREE = 0, MODE_LEVEL = 1, MODE_RECHARGE = 2;
-const METEOR = 0, SPIKE = 1, LASER = 2, WALL = 3, HUNTER = 4, ENEMY = 5, BOSS = 6, PORTAL = 7, MAZE = 8;
+const METEOR = 0, SPIKE = 1, LASER = 2, WALL = 3, HUNTER = 4, ENEMY = 5, BOSS = 6, PORTAL = 7, MAZE = 8, SPIDER = 9, ALIEN = 10;
 const P_STAR = 0, P_SHIELD = 1, P_SLOW = 2, P_BOMB = 3, P_GUN = 4, P_SCRAP = 5;
 const C_CYAN = 0xFF22F0FF, C_MAGENTA = 0xFFFF2BD6, C_ORANGE = 0xFFFF6A2B, C_YELLOW = 0xFFFFE14A, C_GREEN = 0xFF3BFF7A,
   C_PURPLE = 0xFFB46BFF, C_RED = 0xFFFF3B4E, C_WHITE = 0xFFFFFFFF, C_LIME = 0xFFB6FF3B, C_SILVER = 0xFFC8D2DC;
@@ -138,7 +138,9 @@ function vibrate(ms) { try { if (navigator.vibrate && !Sfx.muted) navigator.vibr
 // =====================================================================
 const LEVELS = 100, PER_WORLD = 5, OBJ_SURVIVE = 0, OBJ_KILL = 1, OBJ_STARS = 2, OBJ_PORTAL = 3, OBJ_BOSS = 4, OBJ_PERFECT = 5, OBJ_MAZE = 6;
 // modos de la aventura: campaña normal y EXPERTO (se desbloquea al superar el nivel 100)
-const M_NORMAL = 0, M_EXPERT = 1, MODE_NAMES = ['NORMAL', 'EXPERTO'];
+const M_NORMAL = 0, M_EXPERT = 1, MODE_NAMES = ['NORMAL', 'EXPERTO'], OBJ_SQUAD = 7;
+// jefes: los Protectores Galácticos, uno por mundo
+const PROTECTORS = ['GLORBAX', 'VORMULH', 'KRAAZ-TUL', 'MOGGRATH', 'XILTHOR', 'ZUBBAROTH', 'NYARGH', 'QUOLLOTH', 'BRAKKUS', 'OOZMAR', 'THRAXIL', 'GURGANTH', 'VELLMOOR', 'SKRIVAX', 'MALGOTH', 'YTHRUZ', 'KORVALAX', 'DRAUGMOR', 'ZEPHRAAL', 'AZATHUL'];
 const WORLDS = ['Cinturón de Asteroides', 'Nebulosa Rosa', 'Tormenta de Rayos', 'La Fortaleza', 'Agujero Negro', 'El Núcleo', 'Cementerio de Naves', 'Lluvia de Cometas', 'Supernova', 'Más Allá',
   'Mar de Cristal', 'Colmena Roja', 'Anillos de Hielo', 'Forja Estelar', 'Vacío Silencioso', 'Tormenta Solar', 'Laberinto Cuántico', 'Trono del Caos', 'Horizonte Final', 'El Origen'];
 const WORLD_COLORS = [0xFFFF6A2B, 0xFFFF2BD6, 0xFFFFE14A, 0xFFFF3B4E, 0xFFB46BFF, 0xFF22F0FF, 0xFF3BFF7A, 0xFF4FA3FF, 0xFFFFC83A, 0xFFF4F4FF,
@@ -178,12 +180,15 @@ function levelDef(n, mode) {
   d.speed = lerp(.86, 1.85, t); d.spawn = lerp(1.32, .45, t); d.enemy = lerp(1.33, .5, t); d.fire = lerp(1.41, .5, t); d.bullet = lerp(.88, 1.45, t);
   d.hits = n <= 8 ? 5 : n <= 20 ? 4 : 3;
   if (idx === 0) { if (w % 2 === 0) { d.obj = OBJ_SURVIVE; d.target = Math.round(lerp(25, 60, t)); } else { d.obj = OBJ_PERFECT; d.target = Math.round(lerp(18, 35, t)); d.hits = 1; } }
-  else if (idx === 1) { d.obj = OBJ_KILL; d.target = Math.round(lerp(10, 50, t)); d.timeLimit = Math.round(lerp(60, 110, t)); d.enemy *= .6; }
+  else if (idx === 1) {
+    if (w % 2 === 1) { d.obj = OBJ_SQUAD; d.target = n <= 30 ? 2 : n <= 70 ? 3 : 4; d.timeLimit = 40 + 28 * d.target; } // escuadrón alienígena
+    else { d.obj = OBJ_KILL; d.target = Math.round(lerp(10, 50, t)); d.timeLimit = Math.round(lerp(60, 110, t)); d.enemy *= .6; }
+  }
   else if (idx === 2) { d.obj = OBJ_STARS; d.target = Math.round(lerp(6, 22, t)); d.timeLimit = Math.round(lerp(50, 95, t)); }
   else if (idx === 3) { d.obj = OBJ_PORTAL; d.target = Math.round(lerp(9, 24, t)); d.timeLimit = Math.round(lerp(45, 90, t)); }
   else { d.obj = OBJ_BOSS; d.target = 1; d.bossHp = Math.round(lerp(60, 400, t)); }
   // laberintos: un nivel en 2 de cada 3 mundos a partir del mundo 3
-  if (w >= 2 && w % 3 !== 1 && idx === (w % 3 === 0 ? 0 : 2)) { d.obj = OBJ_MAZE; d.target = Math.round(lerp(45, 95, t)); d.timeLimit = 0; d.hits = n <= 20 ? 4 : 3; d.enemy = lerp(1.33, .5, t); d.noGun = true; /* sin enemigos: solo esquivar */ }
+  if (w >= 2 && w % 3 !== 1 && idx === (w % 3 === 0 ? 0 : 2)) { d.obj = OBJ_MAZE; d.target = Math.round(lerp(45, 95, t)); d.timeLimit = 0; d.hits = n <= 20 ? 4 : 3; d.enemy = lerp(1.33, .5, t); d.bugs = n >= 41; d.noGun = !d.bugs; /* desde el 41 hay arañas que disparan */ }
   if (mode === M_EXPERT) {
     d.speed *= 1.15; d.spawn *= .82; d.enemy *= .82; d.fire *= .78; d.bullet *= 1.12;
     if (d.hits > 1) d.hits = Math.max(2, d.hits - 1);
@@ -202,11 +207,12 @@ function goal(d) {
     case OBJ_KILL: return 'Destruye ' + d.target + ' objetivos en ' + d.timeLimit + ' s';
     case OBJ_STARS: return 'Recoge ' + d.target + ' estrellas en ' + d.timeLimit + ' s';
     case OBJ_PORTAL: return 'Atraviesa ' + d.target + ' portales en ' + d.timeLimit + ' s';
-    case OBJ_MAZE: return 'Cruza el laberinto sin chocar';
-    default: return 'Derrota al jefe del mundo';
+    case OBJ_MAZE: return d.bugs ? 'Cruza el laberinto de las arañas' : 'Cruza el laberinto sin chocar';
+    case OBJ_SQUAD: return 'Destruye ' + d.target + ' escuadrones en ' + d.timeLimit + ' s';
+    default: return 'Derrota a ' + PROTECTORS[d.world % PROTECTORS.length];
   }
 }
-function goalShort(d) { return ['SOBREVIVE', 'DESTRUYE', 'ESTRELLAS', 'PORTALES', 'JEFE', 'INTACTO', 'LABERINTO'][d.obj]; }
+function goalShort(d) { return ['SOBREVIVE', 'DESTRUYE', 'ESTRELLAS', 'PORTALES', 'PROTECTOR', 'INTACTO', 'LABERINTO', 'ESCUADRÓN'][d.obj]; }
 
 const prog = (() => {
   const p = Object.assign({ stars: [], xstars: [], cores: MAX_CORES, coresTs: Date.now(), scrap: 0, streak: 0, turboUntil: 0,
@@ -466,7 +472,7 @@ let endT = 0, endWin = false, endCasi = false, endStars = 0, endProgress = 0, en
 let mapScroll = 0, mapLastY = 0, mapDownY = 0, mapDrag = false, mapInfo = -1, garageTab = 0, toast = '', toastT = 0, endLvMsg = '', endLvRecord = false;
 let bgGrad = null;
 
-function mkObj() { return { dmg: 1, pierce: 0, lastHit: null, missile: false, target: null, type: 0, hp: 0, maxHp: 0, face: -1, x: 0, y: 0, vx: 0, vy: 0, r: 0, w: 0, h: 0, rot: 0, vr: 0, t: 0, warn: 0, bx: 0, amp: 0, freq: 0, ty: 0, fireT: 0, flashT: 0, jawT: 0, blinkPh: 0, near: false, nearDone: false, dead: false, shape: null }; }
+function mkObj() { return { col: 0, kind: 0, mstate: 0, fx: 0, fy: 0, ang: 0, t2: 0, dmg: 1, pierce: 0, lastHit: null, missile: false, target: null, type: 0, hp: 0, maxHp: 0, face: -1, x: 0, y: 0, vx: 0, vy: 0, r: 0, w: 0, h: 0, rot: 0, vr: 0, t: 0, warn: 0, bx: 0, amp: 0, freq: 0, ty: 0, fireT: 0, flashT: 0, jawT: 0, blinkPh: 0, near: false, nearDone: false, dead: false, shape: null }; }
 
 function resize() {
   const vw = window.innerWidth, vh = window.innerHeight;
@@ -499,7 +505,7 @@ function startGame() {
   lives = FREE_LIVES + prog.up[U_EXTRA]; maxLives = FREE_MAXLIVES + prog.up[U_EXTRA]; shipType = prog.hull === 4 ? 0 : prog.hull; uploadMsg = '';
   combo = 0; kills = 0; invul = 1.5; shieldT = slowT = gunT = 0; shieldT = P.armorSeconds();
   hitsTaken = 0; volley = 0; regenT = 0; absorbReady = P.absorbCooldown() > 0; absorbT = 0; dashCd = 0; lastTapT = -9;
-  missileT = P.missileInterval(); droneT = .5; bombCd = 0; endBase = endSpeedBonus = endCleanBonus = 0;
+  missileT = P.missileInterval(); droneT = .5; bombCd = 0; endBase = endSpeedBonus = endCleanBonus = 0; squadOn = false; squadWave = 0; squadNextT = 0;
   spawnT = 1; pickupT = 4; enemyT = 7; fireT = .3; px = W / 2; py = H * .8; droneX = px - pr * 2.4; droneY = py + pr; flash = shake = 0;
   newRecord = askedName = savedResult = false; highlightRank = -1; touching = false;
   banner = '¡ESQUIVA!'; bannerT = 1.5; state = PLAYING; updateBg(); Sfx.play(Sfx.START);
@@ -512,7 +518,7 @@ function applyFreeRamp() {
   cSpeed = lerp(FREE_START[0], FREE_END[0], t); cSpawn = lerp(FREE_START[1], FREE_END[1], t); cFire = lerp(FREE_START[2], FREE_END[2], t);
   cBullet = lerp(FREE_START[3], FREE_END[3], t); cEnemy = lerp(FREE_START[4], FREE_END[4], t); cSpread = 6;
 }
-function startLevel(n) { startGame(); mode = MODE_LEVEL; applyDef(levelDef(n, aDiff)); if (def.hits > 1) lives = def.hits + prog.up[U_EXTRA]; maxLives = lives; banner = 'NIVEL ' + n; if (def.noGun) { banner = '¡SOLO ESQUIVA!'; bannerT = 3.2; } if (def.obj === OBJ_PORTAL) { banner = '¡PORTALES!'; portalT = 1.2; cSpawn *= 1.4; } if (def.obj === OBJ_MAZE) { banner = '¡LABERINTO!'; buildMaze(); } if (def.obj === OBJ_BOSS) { spawnBoss(); cSpawn *= 1.6; banner = '¡JEFE!'; } }
+function startLevel(n) { startGame(); mode = MODE_LEVEL; applyDef(levelDef(n, aDiff)); if (def.hits > 1) lives = def.hits + prog.up[U_EXTRA]; maxLives = lives; banner = 'NIVEL ' + n; if (def.noGun) { banner = '¡SOLO ESQUIVA!'; bannerT = 3.2; } if (def.obj === OBJ_PORTAL) { banner = '¡PORTALES!'; portalT = 1.2; cSpawn *= 1.4; } if (def.obj === OBJ_MAZE) { banner = '¡LABERINTO!'; buildMaze(); } if (def.obj === OBJ_BOSS) { spawnBoss(); cSpawn *= 1.6; banner = '¡' + PROTECTORS[def.world % PROTECTORS.length] + '!'; addText('PROTECTOR GALÁCTICO', W / 2, H * .45 + U * 8, C_RED, U * 4.5); } if (def.obj === OBJ_SQUAD) { spawnSquad(false); cSpawn *= 2.2; enemyT = 9999; } }
 function startRecharge() { P.startRecharge(); startGame(); mode = MODE_RECHARGE; applyDef(rechargeDef()); maxLives = lives; absorbReady = false; banner = 'RETO DE RECARGA'; bannerT = 3.2; }
 function clampScroll(v) { return Math.max(0, Math.min((LEVELS - 1) * U * 20 - H * .5, v)); }
 function openMap() {
@@ -523,7 +529,7 @@ function openMap() {
 // pausa del modo libre → MENÚ: la partida se guarda para continuarla luego
 function suspendFree() {
   freeSnap = { objs: objs.slice(), pickups: pickups.slice(), bullets: bullets.slice(), ebullets: ebullets.slice(), score, elapsed, shieldT, slowT, gunT, spawnT, pickupT, enemyT, px, py, regenT,
-    lives, level, kills, combo, nearCount, shipType, hull: prog.hull, extra: prog.up[U_EXTRA], hitsTaken };
+    lives, level, kills, combo, nearCount, shipType, hull: prog.hull, extra: prog.up[U_EXTRA], hitsTaken, squadOn, squadX, squadDir, squadTotal };
   goMenu(); toast = 'Partida guardada: MODO LIBRE para continuar'; toastT = 2.6;
 }
 // continúa la partida guardada, con las mejoras del taller ya aplicadas
@@ -532,7 +538,7 @@ function resumeFree() {
   startGame(); freeSnap = null;
   objs = f.objs; pickups = f.pickups; bullets = f.bullets; ebullets = f.ebullets;
   score = f.score; elapsed = f.elapsed; shieldT = Math.max(shieldT, f.shieldT); slowT = f.slowT; gunT = f.gunT; spawnT = f.spawnT; pickupT = f.pickupT; enemyT = f.enemyT;
-  px = f.px; py = f.py; droneX = px - pr * 2.4; droneY = py + pr; level = f.level; kills = f.kills; combo = f.combo; nearCount = f.nearCount; hitsTaken = f.hitsTaken; regenT = f.regenT;
+  px = f.px; py = f.py; droneX = px - pr * 2.4; droneY = py + pr; level = f.level; kills = f.kills; combo = f.combo; nearCount = f.nearCount; hitsTaken = f.hitsTaken; regenT = f.regenT; squadOn = f.squadOn; squadX = f.squadX; squadDir = f.squadDir; squadTotal = f.squadTotal;
   applyFreeRamp();
   lives = f.lives + Math.max(0, prog.up[U_EXTRA] - f.extra); // ESCUDOS EXTRA comprados mientras tanto
   shipType = prog.hull === 4 ? (f.hull === 4 ? f.shipType : 0) : prog.hull;
@@ -555,6 +561,7 @@ function objectiveProgress() {
   switch (def.obj) {
     case OBJ_SURVIVE: case OBJ_PERFECT: return elapsed / t;
     case OBJ_KILL: return kills / t; case OBJ_STARS: return starsGot / t; case OBJ_PORTAL: return portalsGot / t; case OBJ_MAZE: return mazeDist / Math.max(1, mazeTotal);
+    case OBJ_SQUAD: { let alive = 0; for (const o of objs) if (o.type === ALIEN) alive++; const cur = squadOn && squadTotal > 0 ? 1 - alive / squadTotal : 0; return Math.min(1, (squadWave + cur) / t); }
     default: return bossDefeated ? 1 : !boss ? 0 : .99 * (1 - boss.hp / Math.max(1, boss.maxHp));
   }
 }
@@ -659,7 +666,9 @@ function update(dt) {
     if (state === PLAYING) { collide(o, hitR); if (o.near && !o.nearDone && (o.y - o.h / 2 - o.r) > py + pr) { o.nearDone = true; nearMiss(); } }
   }
   for (let i = ebullets.length - 1; i >= 0; i--) {
-    const b = ebullets[i]; b.x += b.vx * edt; b.y += b.vy * edt; b.t += dt;
+    const b = ebullets[i];
+    if (b.kind === 2 && b.t < 2.6) { const dx = px - b.x, dy = py - b.y, d = Math.max(1, Math.hypot(dx, dy)), sp = Math.hypot(b.vx, b.vy); b.vx += (dx / d * sp - b.vx) * Math.min(1, edt * 1.6); b.vy += (dy / d * sp - b.vy) * Math.min(1, edt * 1.6); }
+    b.x += b.vx * edt; b.y += b.vy * edt; if (b.kind === 1) b.x += Math.cos(b.t * 7 + b.ang) * U * 32 * edt; b.t += dt;
     if (b.dead || b.y > H + U * 5 || b.y < -U * 10 || b.x < -U * 5 || b.x > W + U * 5) { ebullets.splice(i, 1); continue; }
     if (state === PLAYING && dist(b.x, b.y, px, py) < hitR + b.r) hit(b);
   }
@@ -670,7 +679,7 @@ function updateGame(dt, edt) {
   elapsed += dt; score += dt * 10 * level; toastT = Math.max(0, toastT - dt);
   const nl = mode === MODE_FREE ? 1 + Math.floor(elapsed / FREE_LEVEL_T) : level;
   if (nl > level) {
-    level = nl; applyFreeRamp(); banner = 'NIVEL ' + level; bannerT = 2; Sfx.play(Sfx.LEVEL); updateBg();
+    level = nl; applyFreeRamp(); if (level >= 4 && level % 3 === 0 && !squadOn) spawnSquad(true); banner = 'NIVEL ' + level; bannerT = 2; Sfx.play(Sfx.LEVEL); updateBg();
     if (prog.hull === 4) { const ns = Math.min(3, Math.floor((level - 1) / 3)); if (ns > shipType) { shipType = ns; banner = '¡' + SHIP_NAMES[ns] + '!'; addText('NAVE MEJORADA', W / 2, H * .45 + U * 8, SHIP_COLORS[ns], U * 5); explode(px, py, SHIP_COLORS[ns], 40); Sfx.play(Sfx.POWER); } }
     if (level % 3 === 1 && lives < maxLives) { lives++; addText('+1 VIDA', W / 2, H * .45, C_RED, U * 6); }
   }
@@ -686,7 +695,8 @@ function updateGame(dt, edt) {
   pickupT -= dt;
   if (pickupT <= 0 && !maze) { spawnPickup(rnd() * (W - U * 20) + U * 10, -U * 4, speed); pickupT = (6.5 + rnd() * 5.5) * P.luckMul() * (mode !== MODE_FREE && def.obj === OBJ_STARS ? .4 : 1); }
   enemyT -= edt;
-  if (enemyT <= 0 && !maze) { let alive = 0; for (const o of objs) if (o.type === ENEMY) alive++; if (alive < 1 + Math.floor(level / 3) && !boss) spawnEnemy(); enemyT = Math.max(2.8, 8.5 - level * .6) * (.7 + rnd() * .6) * cEnemy; }
+  if (enemyT <= 0 && !maze) { let alive = 0; for (const o of objs) if (o.type === ENEMY) alive++; if (alive < 1 + Math.floor(level / 3) && !boss && !squadOn && squadNextT <= 0) spawnEnemy(); enemyT = Math.max(2.8, 8.5 - level * .6) * (.7 + rnd() * .6) * cEnemy; }
+  updateSquad(dt);
   fireT -= dt;
   if (fireT <= 0 && !noGun()) {
     const rate = [.17, .21, .11, .30]; fireT = rate[shipType] * (gunT > 0 ? .8 : 1) * P.fireMul();
@@ -705,7 +715,8 @@ function updateGame(dt, edt) {
     if (b.y < -U * 5 || b.dead || b.y > H + U * 5 || b.x < -U * 10 || b.x > W + U * 10 || b.t > 4) { bullets.splice(i, 1); continue; }
     for (const o of objs) {
       if (o.dead || o.type === PORTAL) continue;
-      if (o.type === WALL || o.type === LASER || o.type === MAZE) {
+      if (o.type === MAZE) { if (Math.abs(b.y - o.y) < o.h / 2 && mazeBlocks(o, b.x, b.y, b.r)) { b.dead = true; spark(b.x, b.y, colorOf(o), 4); break; } }
+      else if (o.type === WALL || o.type === LASER) {
         if (o.type === LASER && o.warn > 0) continue;
         if (Math.abs(b.x - o.x) < o.w / 2 + b.r && Math.abs(b.y - o.y) < o.h / 2 + b.r) { b.dead = true; spark(b.x, b.y, colorOf(o), 4); break; }
       } else if (o !== b.lastHit && dist(b.x, b.y, o.x, o.y) < o.r + b.r) {
@@ -787,13 +798,12 @@ function updateObj(o, dt) {
       if (o.y < py) { o.vx += Math.sign(px - o.x) * U * 40 * dt; o.vx = Math.max(-U * 28, Math.min(U * 28, o.vx)); }
       o.x += o.vx * dt; o.y += o.vy * dt;
       if (o.face >= 0) o.rot = Math.sin(o.t * 8) * 14 + o.vx / U * .6; else o.rot += 180 * dt; break;
-    case BOSS: {
-      if (o.y < o.ty) o.y += H * .12 * dt;
-      o.x += o.vx * dt; if (o.x < o.r) { o.x = o.r; o.vx = Math.abs(o.vx); } if (o.x > W - o.r) { o.x = W - o.r; o.vx = -Math.abs(o.vx); }
-      o.rot = Math.sin(o.t * 2) * 6; const frac = o.hp / Math.max(1, o.maxHp);
-      if (state === PLAYING && o.y >= o.ty - 1) { o.fireT -= dt; if (o.fireT <= 0) { bossAttack(o, frac); o.fireT = (frac > .5 ? 1.7 : 1.05) * cFire; } }
+    case BOSS: updateProtector(o, dt); break;
+    case ALIEN: updateAlien(o, dt); break;
+    case SPIDER:
+      o.y += o.vy * dt; o.x = o.bx + Math.sin(o.t * 2.3 + o.blinkPh) * U * 1.6;
+      if (state === PLAYING && o.y > U * 6 && o.y < py - U * 12) { o.fireT -= dt; if (o.fireT <= 0) { addEBulletK(o.x, o.y, Math.atan2(py - o.y, px - o.x), H * .36 * cBullet, 0, 0xFFFF7A2B); o.fireT = (2.6 - def.tier * .12) * (.7 + rnd() * .6); Sfx.play(Sfx.ENEMY_SHOT); } }
       break;
-    }
     case ENEMY:
       if (o.t < 9) {
         if (o.y < o.ty) o.y += o.vy * dt; o.x += o.vx * dt;
@@ -809,7 +819,8 @@ function collide(o, hitR) {
     if (!o.nearDone && o.y >= py) { o.nearDone = true; o.flashT = .7; if (Math.abs(px - o.x) < o.w / 2 - pr * .4) portalSuccess(o); else { o.hp = -1; addText('¡FALLADO!', o.x, o.y - U * 4, 0xFF888FA0, U * 3.6); } }
     return;
   }
-  if (o.type === LASER || o.type === WALL || o.type === MAZE) {
+  if (o.type === MAZE) { if (Math.abs(py - o.y) < o.h / 2 + hitR * .6 && mazeBlocks(o, px, py, hitR * .85)) hit(o); return; }
+  if (o.type === LASER || o.type === WALL) {
     if (o.type === LASER && o.warn > 0) return;
     const cx = Math.max(o.x - o.w / 2, Math.min(px, o.x + o.w / 2)), cy = Math.max(o.y - o.h / 2, Math.min(py, o.y + o.h / 2));
     const d = dist(px, py, cx, cy); if (d < hitR) hit(o); else if (o.type !== MAZE && !o.near && !o.nearDone && d < hitR + U * 4.5) o.near = true;
@@ -832,7 +843,8 @@ function hit(o) {
 }
 function kill(o) {
   o.dead = true;
-  const base = o.type === BOSS ? 600 : o.type === ENEMY ? 60 : o.type === HUNTER ? 30 : o.type === SPIKE ? 25 : 10 + Math.floor(o.r / U) * 2;
+  const base = o.type === BOSS ? 600 : o.type === ENEMY ? 60 : o.type === HUNTER ? 30 : o.type === SPIKE ? 25 : o.type === ALIEN ? (o.mstate === 2 ? 80 : 40) : o.type === SPIDER ? 70 : 10 + Math.floor(o.r / U) * 2;
+  if ((o.type === ALIEN || o.type === SPIDER) && rnd() < .07) spawnPickup(o.x, o.y, H * .35);
   const pts = base * level; score += pts; kills++;
   addText('+' + pts, o.x, o.y, colorOf(o), U * 3.6); explode(o.x, o.y, colorOf(o), o.type === ENEMY ? 45 : 22); Sfx.play(Sfx.EXPLODE);
   const fi = faceOf(o);
@@ -859,22 +871,6 @@ function spawnPortal(speed) {
   const o = mkObj(); o.type = PORTAL; const w = def ? def.world : 0;
   o.w = W * Math.max(.22, .34 - w * .02); o.h = U * 5; o.x = o.w / 2 + U * 4 + rnd() * (W - o.w - U * 8); o.y = -U * 6; o.vy = speed * .75;
   if (w >= 1 && rnd() < .5) o.vx = (rnd() < .5 ? 1 : -1) * U * (8 + w * 3); o.hp = 1; objs.push(o);
-}
-function buildMaze() {
-  const cols = 6, cw = W / cols, rh = U * 9, rows = def.target; mazeSpeed = H * .12 * cSpeed; mazeDist = 0;
-  let cur = 2, lo = cur, hi = cur; const top = -rh;
-  const wall = (cx, w, y) => { const o = mkObj(); o.type = MAZE; o.x = cx; o.w = w; o.h = rh + 1; o.y = y; o.vy = mazeSpeed; o.hp = 999; objs.push(o); };
-  for (let i = 0; i < rows; i++) {
-    if (i < 3) { lo = 1; hi = 4; }
-    else if (i % 5 === 3) { let nxt; do { nxt = Math.floor(rnd() * cols); } while (Math.abs(nxt - cur) < 2); lo = Math.min(cur, nxt); hi = Math.max(cur, nxt); cur = nxt; }
-    else if (i % 5 === 4) { /* el tramo horizontal ocupa dos filas */ }
-    else { lo = cur; hi = cur; if (def.world <= 3 && cur < cols - 1 && i % 5 === 0) hi = cur + 1; }
-    const y = top - i * rh;
-    if (lo > 0) wall(lo * cw / 2, lo * cw, y);
-    if (hi < cols - 1) wall((hi + 1) * cw + (cols - hi - 1) * cw / 2, (cols - hi - 1) * cw, y);
-    if (i >= 4 && rnd() < .16) { const p = mkObj(); p.type = P_STAR; p.r = U * 3; p.bx = (lo + hi + 1) / 2 * cw; p.x = p.bx; p.y = y; p.vy = mazeSpeed; p.amp = 0; pickups.push(p); }
-  }
-  mazeTotal = (py - (top - (rows - 1) * rh)) + rh;
 }
 function gameOver() {
   if (mode !== MODE_FREE) { levelFail(mode === MODE_RECHARGE ? '¡Te han dado!' : '¡Sin escudos!'); return; }
@@ -908,12 +904,213 @@ function bomb() {
   flash = .8; shake = U * 2; Sfx.play(Sfx.BOMB); vibrate(80); addText('¡BOOM!', W / 2, H * .4, C_ORANGE, U * 9);
 }
 
+// ================= v3.3: Protectores Galácticos, escuadrones, láser y disparos =================
+function stage() { if (mode === MODE_FREE || !def || def.n <= 0) return Math.max(0, Math.min(4, Math.floor((level - 1) / 2))); return Math.min(4, Math.floor(def.world / 4)); }
+function tierNow() { return mode === MODE_FREE || !def ? Math.min(10, level) : def.tier; }
+const LASER_COLS = [0xFFFFE14A, 0xFFFF2BD6, 0xFF3BFF7A, 0xFFFF8A1E, 0xFFB46BFF, 0xFFFFFFFF, 0xFFFF3B4E, 0xFF22F0FF];
+const EB_COLS = [0xFFFF2BD6, 0xFFFF8A1E, 0xFF7CFF4F, 0xFFFF3B4E, 0xFFC08CFF];
+const ALIEN_COLS = [0xFFFFD23C, 0xFFFF4FD8, 0xFF5CFF9E];
+function laserColor() { const i = mode === MODE_FREE || !def || def.n <= 0 ? level - 1 : def.world; return LASER_COLS[Math.abs(i) % LASER_COLS.length]; }
+// bala enemiga: kind 0 recta, 1 en onda, 2 orbe que persigue, 3 orbe grande
+function addEBulletK(x, y, ang, sp, kind, col) { const b = mkObj(); b.x = x; b.y = y; b.vx = Math.cos(ang) * sp; b.vy = Math.sin(ang) * sp; b.kind = kind; b.col = col; b.ang = rnd() * 6.28; b.r = U * (kind === 2 || kind === 3 ? 2 : 1.3); ebullets.push(b); }
+
+// ---------- escuadrón alienígena (Galaxian / Space Invaders) ----------
+let squadOn = false, squadWave = 0, squadTotal = 0, squadX = 0, squadY = 0, squadDir = 1, squadDiveT = 0, squadShootT = 0, squadNextT = 0, squadHalfW = 0;
+function spawnSquad(small) {
+  const tier = tierNow(), rows = small ? 2 + (level >= 9 ? 1 : 0) : 3 + (tier >= 5 ? 1 : 0) + (tier >= 8 ? 1 : 0), cols = small ? 6 : 6 + (tier >= 6 ? 1 : 0) + (tier >= 9 ? 1 : 0);
+  const sx = Math.min(W * .115, U * 10.5), sy = U * 8.5;
+  squadOn = true; squadX = W / 2; squadY = H * .1; squadDir = rnd() < .5 ? 1 : -1; squadHalfW = (cols - 1) / 2 * sx + U * 4; squadDiveT = 3.5; squadShootT = 2.5; squadTotal = rows * cols;
+  for (let ri = 0; ri < rows; ri++) for (let ci = 0; ci < cols; ci++) {
+    const o = mkObj(); o.type = ALIEN; o.kind = ri === 0 ? 0 : ri < rows - 1 || rows === 2 ? 1 : 2; o.r = U * 3.3;
+    o.fx = (ci - (cols - 1) / 2) * sx; o.fy = ri * sy; o.x = squadX + o.fx + (ci % 2 === 0 ? -1 : 1) * W * .55; o.y = -U * 14 - ri * sy;
+    o.mstate = 0; o.t2 = ri * .25 + ci * .07; o.hp = o.maxHp = o.kind === 0 ? 2 + Math.floor(tier / 4) : 1 + Math.floor(tier / 5); o.blinkPh = rnd() * 3; objs.push(o);
+  }
+  banner = squadWave === 0 || small ? '¡ESCUADRÓN ALIENÍGENA!' : 'OLEADA ' + (squadWave + 1); bannerT = 2; Sfx.play(Sfx.LEVEL);
+}
+function randomAlien(st) { const l = objs.filter(o => o.type === ALIEN && o.mstate === st); return l.length ? l[Math.floor(rnd() * l.length)] : null; }
+function updateSquad(dt) {
+  if (squadNextT > 0) { squadNextT -= dt; if (squadNextT <= 0) spawnSquad(false); }
+  if (!squadOn) return;
+  let alive = 0, inForm = 0; for (const o of objs) if (o.type === ALIEN) { alive++; if (o.mstate === 1) inForm++; }
+  if (alive === 0) {
+    squadOn = false; const bonus = (mode === MODE_FREE ? 500 : 300) * level; score += bonus;
+    addText('¡ESCUADRÓN DESTRUIDO! +' + bonus, W / 2, H * .42, C_YELLOW, U * 4.5); Sfx.play(Sfx.POWER);
+    if (mode !== MODE_FREE && def && def.obj === OBJ_SQUAD) { squadWave++; if (squadWave < def.target) squadNextT = 1.5; }
+    return;
+  }
+  const tier = tierNow(), tt = Math.min(1, tier / 10);
+  squadX += squadDir * U * (8 + tier * 1.2) * dt;
+  if (squadX - squadHalfW < U * 2) { squadX = U * 2 + squadHalfW; squadDir = 1; }
+  if (squadX + squadHalfW > W - U * 2) { squadX = W - U * 2 - squadHalfW; squadDir = -1; }
+  squadY = H * .1 + Math.sin(clock * .9) * U * 2;
+  if (state !== PLAYING) return;
+  squadDiveT -= dt;
+  if (squadDiveT <= 0 && inForm > 0) {
+    const n = 1 + (tier >= 6 && rnd() < .45 ? 1 : 0);
+    for (let k = 0; k < n; k++) { const d = randomAlien(1); if (d) { d.mstate = 2; d.ang = 0; d.vx = (d.x < px ? 1 : -1) * U * 20; d.fireT = .3 + rnd() * .4; } }
+    squadDiveT = lerp(2.6, .9, tt) * cEnemy * (.7 + rnd() * .6);
+  }
+  squadShootT -= dt;
+  if (squadShootT <= 0 && inForm > 0) { const s0 = randomAlien(1); if (s0) addEBulletK(s0.x, s0.y + s0.r, Math.PI / 2, H * .34 * cBullet, 0, ALIEN_COLS[s0.kind]); squadShootT = lerp(1.7, .55, tt) * cFire * (.6 + rnd() * .8); }
+}
+function updateAlien(o, dt) {
+  const tx = squadX + o.fx, ty = squadY + o.fy;
+  if (o.mstate === 0) { if (o.t < o.t2) return; const k = Math.min(1, dt * 3.2); o.x += (tx - o.x) * k; o.y += (ty - o.y) * k; if (Math.abs(tx - o.x) < U && Math.abs(ty - o.y) < U) o.mstate = 1; }
+  else if (o.mstate === 1) { o.x = tx; o.y = ty; }
+  else {
+    o.ang += dt; o.vy = H * (.4 + .02 * tierNow()) * cSpeed;
+    const target = px + Math.sin(o.ang * 2.4 + o.blinkPh) * U * 18; o.vx += ((target - o.x) * 2.2 - o.vx) * Math.min(1, dt * 2.5); o.x += o.vx * dt; o.y += o.vy * dt;
+    if (state === PLAYING) { o.fireT -= dt; if (o.fireT <= 0 && o.y < py - U * 18) { const a = Math.atan2(py - o.y, px - o.x); addEBulletK(o.x, o.y + o.r, a, H * .4 * cBullet, 0, ALIEN_COLS[o.kind]); if (tierNow() >= 7) addEBulletK(o.x, o.y + o.r, a + .22, H * .4 * cBullet, 0, ALIEN_COLS[o.kind]); o.fireT = .9; } }
+    if (o.y > H + o.r * 2) { o.y = -U * 8; o.x = tx; o.mstate = 0; o.t2 = 0; }
+  }
+}
+
+// ---------- Protectores Galácticos (jefes) ----------
+const BOSS_BODY = [0xFF5B6E1E, 0xFF6E1E4A, 0xFF3E5A22, 0xFF5A2E80, 0xFF8A3E1C, 0xFF1E5E50, 0xFF7A1E1E, 0xFF463A72, 0xFF746424, 0xFF2E4A26];
+const BOSS_GLOW = [0xFFB8FF3A, 0xFFFF4FA0, 0xFF7CFF4F, 0xFFC08CFF, 0xFFFF8A3A, 0xFF4FFFD0, 0xFFFF4F4F, 0xFFA88CFF, 0xFFFFE14A, 0xFF9CFF6A];
+function bossGlow(w) { return BOSS_GLOW[Math.abs(w) % BOSS_GLOW.length]; }
+// ataques: 0 abanico, 1 anillo, 2 espiral, 3 ondas, 4 láser del ojo, 5 crías, 6 lluvia, 7 orbes
+function bossPatterns(w) { const early = [[0, 1, 5], [0, 3, 1], [1, 6, 0], [2, 0, 5]]; return w < 4 ? early[w] : [(w * 3) % 8, (w * 5 + 2) % 8, (w * 7 + 5) % 8]; }
+function mixColor(a, b, f) { f = Math.max(0, Math.min(1, f)); const ch = (c, s) => (c >>> s) & 255, m = s => Math.round(ch(a, s) + (ch(b, s) - ch(a, s)) * f); return (0xFF000000 | (m(16) << 16) | (m(8) << 8) | m(0)) >>> 0; }
+function updateProtector(o, dt) {
+  const w = o.kind, mv = w % 5, frac = o.hp / Math.max(1, o.maxHp), spd = (1 + tierNow() * .06) * (frac < .5 ? 1.3 : 1);
+  if (o.y < o.ty - 1 && o.mstate === 0) { o.y += H * .12 * dt; return; }
+  o.mstate = 1; const t = o.t * spd, k3 = Math.min(1, dt * 3);
+  if (mv === 1) { o.x += (W / 2 + Math.sin(t * .8) * W * .3 - o.x) * k3; o.y += (o.ty + Math.sin(t * 1.6) * H * .06 - o.y) * k3; }
+  else if (mv === 2) { o.t2 -= dt; if (o.t2 <= 0) { o.bx = o.r + rnd() * (W - 2 * o.r); o.t2 = 2.6 / spd; spark(o.x, o.y, bossGlow(w), 12); } o.x += (o.bx - o.x) * Math.min(1, dt * 5); o.y += (o.ty - o.y) * Math.min(1, dt * 2); }
+  else if (mv === 3) { o.t2 += dt; const cyc = o.t2 % 6, dive = cyc > 4.6; o.y += ((dive ? H * .5 : o.ty) - o.y) * Math.min(1, dt * (dive ? 2.5 : 1.5)); o.x += ((dive ? px : W / 2 + Math.sin(t) * W * .25) - o.x) * Math.min(1, dt * 1.5); }
+  else if (mv === 4) { o.x += (W / 2 + Math.cos(t * .9) * W * .3 - o.x) * k3; o.y += (o.ty + Math.sin(t * .9) * H * .08 - o.y) * k3; }
+  else { o.x += o.vx * spd * dt; if (o.x < o.r) { o.x = o.r; o.vx = Math.abs(o.vx); } if (o.x > W - o.r) { o.x = W - o.r; o.vx = -Math.abs(o.vx); } o.y += (o.ty - o.y) * Math.min(1, dt * 2); }
+  o.x = Math.max(o.r * .6, Math.min(W - o.r * .6, o.x));
+  if (o.fx > 0) { o.fx -= dt; o.fy -= dt; if (o.fy <= 0) { o.fy = .07; o.ang += .52; for (let k = 0; k < 2; k++) addEBulletK(o.x, o.y, o.ang + k * Math.PI, H * .3 * cBullet, 0, bossGlow(w)); } }
+  if (state === PLAYING) { o.fireT -= dt; if (o.fireT <= 0) { bossAttack(o, frac); o.fireT = (frac > .5 ? 1.8 : 1.15) * lerp(1, .7, Math.min(1, tierNow() / 10)) * cFire; } }
+}
+function bossAttack(o, frac) {
+  o.jawT = .5; const pats = bossPatterns(o.kind), pattern = pats[Math.floor(o.amp) % pats.length]; o.amp++;
+  const rage = frac < .5, sp = H * .38 * cBullet * (rage ? 1.2 : 1), col = bossGlow(o.kind), aim = Math.atan2(py - o.y, px - o.x);
+  if (pattern === 0) { const n = rage ? 7 : 5; for (let k = 0; k < n; k++) addEBulletK(o.x, o.y + o.r * .5, aim + (k - (n - 1) / 2) * .16, sp, 0, col); }
+  else if (pattern === 1) { const n = 10 + o.kind + (rage ? 4 : 0), off = rnd() * Math.PI; for (let k = 0; k < n; k++) addEBulletK(o.x, o.y, off + k * Math.PI * 2 / n, sp * .8, 0, col); }
+  else if (pattern === 2) { o.fx = rage ? 2.2 : 1.6; o.fy = 0; }
+  else if (pattern === 3) { for (let k = -2; k <= 2; k++) addEBulletK(o.x + k * o.r * .4, o.y + o.r * .6, Math.PI / 2 + k * .08, sp * .85, 1, col); }
+  else if (pattern === 4) { const l = mkObj(); l.type = LASER; l.w = U * 3.2; l.h = U * 18; l.x = Math.max(U * 4, Math.min(W - U * 4, px)); l.y = -l.h / 2; l.vy = H * .9 * cSpeed; l.warn = .85; l.hp = 999; l.col = col; objs.push(l); addEBulletK(o.x, o.y + o.r * .5, aim, sp * 1.2, 0, col); }
+  else if (pattern === 5) { for (let k = -1; k <= 1; k += rage ? 1 : 2) { const h = mkObj(); h.type = HUNTER; h.face = -1; h.r = U * 3; h.x = o.x + k * o.r; h.y = o.y + o.r * .6; h.vy = H * .28 * cSpeed; h.hp = h.maxHp = 2 + Math.floor(tierNow() / 4); h.blinkPh = rnd() * 3; objs.push(h); } }
+  else if (pattern === 6) { const n = 8 + (rage ? 4 : 0); for (let k = 0; k < n; k++) addEBulletK(U * 4 + rnd() * (W - U * 8), -U * 2 - rnd() * H * .15, Math.PI / 2, sp * .7, 0, col); }
+  else { for (let k = -1; k <= 1; k += 2) addEBulletK(o.x + k * o.r * .7, o.y, aim + k * .5, sp * .45, 2, col); if (rage) addEBulletK(o.x, o.y + o.r, aim, sp * .5, 2, col); }
+  Sfx.play(Sfx.ENEMY_SHOT);
+}
+// dibuja un Protector Galáctico: criatura amorfa, con o sin tentáculos, distinta en cada mundo
+function drawProtector(o) {
+  const w = o.kind, r = o.r, t = o.t, frac = o.hp / Math.max(1, o.maxHp), glow = bossGlow(w);
+  let body = BOSS_BODY[w % BOSS_BODY.length]; if (frac < .5) body = mixColor(body, 0xFF8A1010, .35 + .15 * Math.sin(t * 6));
+  const lobes = 3 + (w * 7) % 5, lamp = .1 + ((w * 13) % 5) * .035, tent = w % 3 === 0 ? 0 : 3 + (w * 11) % 6, eyes = 1 + (w * 5) % 5, spikes = w % 4 === 1 || w >= 12;
+  ctx.save(); ctx.translate(o.x, o.y); ctx.lineCap = 'round';
+  for (let k = 0; k < tent; k++) {
+    const a0 = Math.PI * (.15 + .7 * (k + .5) / tent), bx = Math.cos(a0) * r * .75, by = Math.sin(a0) * r * .7, len = r * (1 + ((w + k) % 3) * .3);
+    let x0 = bx, y0 = by;
+    for (let sg = 1; sg <= 9; sg++) { const f = sg / 9, wav = Math.sin(t * 3 + k * 1.3 + f * 4) * r * .25 * f, x1 = bx + Math.cos(a0) * len * f * .4 + wav, y1 = by + len * f; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); strokeC(mixColor(body, glow, .15 * f), r * .22 * (1 - f * .8)); ctx.stroke(); x0 = x1; y0 = y1; }
+    circle(x0, y0, r * .05, glow);
+  }
+  ctx.lineCap = 'butt';
+  const pts = []; const N = 44;
+  for (let i = 0; i <= N; i++) { const a = i * Math.PI * 2 / N; let rr = r * (1 + lamp * Math.sin(lobes * a + t * 1.4) + .05 * Math.sin(3 * a - t * 2.3 + w)); if (spikes && i % 4 === 0) rr *= 1.16; pts.push(Math.cos(a) * rr, Math.sin(a) * rr * .86); }
+  ctx.save(); ctx.scale(1.12, 1.12); polyPath(pts); fillC(withAlpha(glow, .22)); ctx.fill(); ctx.restore();
+  polyPath(pts); fillC(o.flashT > 0 ? C_WHITE : body); ctx.fill();
+  for (let k = 0; k < 4; k++) { const a = k * 1.7 + w; circle(Math.cos(a) * r * .55, Math.sin(a) * r * .45, r * (.08 + .04 * (k % 2)), 0x40000000); }
+  polyPath(pts); strokeC(glow, U * .45); ctx.stroke();
+  const dx = px - o.x, dy = py - o.y, dd = Math.max(1, Math.hypot(dx, dy)), blink = ((t + o.blinkPh) % 3.4) < .12;
+  for (let k = 0; k < eyes; k++) {
+    const ex = eyes === 1 ? 0 : (k - (eyes - 1) / 2) * r * (1.3 / eyes + .12), ey = -r * .25 + (k % 2) * r * .16 * (eyes > 2 ? 1 : 0), er = r * (eyes === 1 ? .34 : eyes <= 3 ? .21 : .15) * (k === Math.floor(eyes / 2) ? 1.15 : 1);
+    if (blink) { fillC(0xFFF2F0D8); ctx.fillRect(ex - er, ey - er * .12, er * 2, er * .24); continue; }
+    circle(ex, ey, er, 0xFFF2F0D8); circle(ex + dx / dd * er * .35, ey + dy / dd * er * .35, er * .55, frac < .5 ? C_RED : glow); circle(ex + dx / dd * er * .45, ey + dy / dd * er * .45, er * .25, 0xFF000000);
+  }
+  const open = o.jawT > 0 ? .5 + .5 * Math.sin(Math.min(1, o.jawT / .5) * Math.PI) : .25, mw = r * .6, mh = r * .22 * (.6 + open), my = r * .38;
+  ctx.beginPath(); ctx.ellipse(0, my, mw, mh, 0, 0, Math.PI * 2); fillC(0xFF1A0006); ctx.fill();
+  const teeth = 6 + w % 4;
+  for (let k = 0; k < teeth; k++) { const tx = -mw * .85 + k * (mw * 1.7 / (teeth - 1)); polyPath([tx - r * .05, my - mh * .8, tx + r * .05, my - mh * .8, tx, my - mh * .15]); fillC(0xFFF2F0D8); ctx.fill(); polyPath([tx - r * .05, my + mh * .8, tx + r * .05, my + mh * .8, tx, my + mh * .15]); ctx.fill(); }
+  ctx.restore();
+}
+// alienígena del escuadrón, estilo pixel-art con dos fotogramas
+const ALIEN_ART = [['..1111..', '.111111.', '11.11.11', '11111111', '..1..1..', '.1.11.1.', '1.1..1.1'], ['1..11..1', '1.1111.1', '11.11.11', '11111111', '.111111.', '.1....1.', '1......1'], ['...11...', '..1111..', '.11..11.', '11111111', '..1111..', '.1.11.1.', '1.1..1.1']];
+const ALIEN_ART2 = [['..1111..', '.111111.', '11.11.11', '11111111', '.1.11.1.', '1......1', '.1....1.'], ['..1..1..', '1.1111.1', '11.11.11', '11111111', '.111111.', '..1..1..', '.1....1.'], ['...11...', '..1111..', '.11..11.', '11111111', '..1..1..', '.1.11.1.', '.1....1.']];
+function drawAlienArt(art, x, y, r, col) { const q = r * 2 / 8; fillC(col); art.forEach((row, yy) => { for (let xx = 0; xx < row.length; xx++) if (row[xx] === '1') ctx.fillRect(x - r + xx * q, y - r * .9 + yy * q, q * .92, q * .92); }); }
+function drawAlien(o) {
+  const art = Math.floor(clock * 3 + o.blinkPh) % 2 === 0 ? ALIEN_ART[o.kind % 3] : ALIEN_ART2[o.kind % 3], col = o.flashT > 0 ? C_WHITE : ALIEN_COLS[o.kind % 3];
+  ctx.save(); ctx.translate(o.x, o.y); if (o.mstate === 2) ctx.rotate(Math.max(-35, Math.min(35, -o.vx / U * 1.2)) * Math.PI / 180);
+  circle(0, 0, o.r * 1.35, withAlpha(col, .18)); drawAlienArt(art, 0, 0, o.r, col); ctx.restore();
+}
+// araña galáctica de los laberintos avanzados
+function drawSpider(o) {
+  const r = o.r; ctx.save(); ctx.translate(o.x, o.y); ctx.lineCap = 'round';
+  for (let s2 = -1; s2 <= 1; s2 += 2) for (let k = 0; k < 4; k++) {
+    const a = (-60 + k * 40) * Math.PI / 180 + Math.sin(o.t * 10 + k) * .18, kx = s2 * Math.cos(a) * r * 1.1, ky = Math.sin(a) * r * .9, fx2 = s2 * Math.cos(a) * r * 1.9, fy2 = Math.sin(a) * r * 1.5 + r * .5;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(kx, ky - r * .3); ctx.lineTo(fx2, fy2); strokeC(0xFFFF5A2B, r * .16); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  circle(0, r * .25, r * .75, o.flashT > 0 ? C_WHITE : 0xFF3A0E06); circle(0, -r * .45, r * .45, o.flashT > 0 ? C_WHITE : 0xFF3A0E06);
+  ctx.beginPath(); ctx.arc(0, r * .25, r * .75, 0, Math.PI * 2); strokeC(0xFFFF5A2B, U * .3); ctx.stroke();
+  for (let k = -1; k <= 1; k += 2) { circle(k * r * .18, -r * .5, r * .12, C_RED); circle(k * r * .32, -r * .38, r * .08, C_RED); }
+  ctx.restore();
+}
+
+// ---------- laberinto v3.3: pasillos rectos, en diagonal y con giros; colores por mundo ----------
+const MAZE_THEMES = [[0xFF2A0E06, 0xFFFF6A2B, 0xFFFFB347, 0], [0xFF0E2008, 0xFF8BFF3A, 0xFFD8FF6A, 1], [0xFF240818, 0xFFFF4FD8, 0xFFFFB0F0, 2], [0xFF221A06, 0xFFFFC83A, 0xFFFFF0A0, 3], [0xFF240608, 0xFFFF3B4E, 0xFFFF9A8A, 4], [0xFF170A26, 0xFFB46BFF, 0xFFE0C0FF, 5]];
+function mazeTheme() { const w = def ? def.world : 0; return MAZE_THEMES[(Math.floor(w / 2) + w) % MAZE_THEMES.length]; }
+function addMazeRow(y, h, l0, r0, l1, r1) { const o = mkObj(); o.type = MAZE; o.x = W / 2; o.w = W; o.h = h + 1; o.y = y; o.vy = mazeSpeed; o.hp = 999; o.bx = l0; o.ty = r0; o.fx = l1; o.fy = r1; objs.push(o); }
+function maybeMazeExtras(y, gc, gw, i) {
+  if (i >= 4 && rnd() < .14) { const p = mkObj(); p.type = P_STAR; p.r = U * 3; p.bx = gc; p.x = gc; p.y = y; p.vy = mazeSpeed; p.amp = 0; pickups.push(p); }
+  if (def.bugs && i >= 6 && rnd() < .07 + def.tier * .008) { const s = mkObj(); s.type = SPIDER; s.r = U * 2.8; const left = rnd() < .5; s.bx = left ? gc - gw / 2 + s.r * 1.2 : gc + gw / 2 - s.r * 1.2; s.x = s.bx; s.y = y; s.vy = mazeSpeed; s.hp = s.maxHp = 2 + Math.floor(def.tier / 4); s.fireT = .8 + rnd() * 1.5; s.blinkPh = rnd() * 3; objs.push(s); }
+}
+function buildMaze() {
+  const cw = W / 6, rh = U * 9, rows = def.target; mazeSpeed = H * .12 * cSpeed; mazeDist = 0;
+  const t = (def.n - 1) / (LEVELS - 1), gw = cw * lerp(1.5, 1.05, t), slope = cw * lerp(.24, .42, t), minC = gw / 2 + U * 2, maxC = W - gw / 2 - U * 2, top = -rh;
+  let gc = W / 2, i = 0, dir = rnd() < .5 ? 1 : -1;
+  while (i < rows) {
+    if (i < 3) { addMazeRow(top - i * rh, rh, gc - gw * .9, gc + gw * .9, gc - gw * .9, gc + gw * .9); i++; continue; }
+    const r = rnd();
+    if (r < .45) {
+      const len = 3 + Math.floor(rnd() * 4); if (gc + dir * slope * len > maxC || gc + dir * slope * len < minC) dir = -dir;
+      for (let k = 0; k < len && i < rows; k++, i++) { const g1 = Math.max(minC, Math.min(maxC, gc + dir * slope)); addMazeRow(top - i * rh, rh, gc - gw / 2, gc + gw / 2, g1 - gw / 2, g1 + gw / 2); maybeMazeExtras(top - i * rh, (gc + g1) / 2, gw, i); gc = g1; }
+      if (rnd() < .5) dir = -dir;
+    } else if (r < .75) {
+      let nc, tries = 0; do { nc = minC + rnd() * (maxC - minC); } while (Math.abs(nc - gc) < cw * 1.6 && ++tries < 20);
+      const l = Math.min(gc, nc) - gw / 2, rr = Math.max(gc, nc) + gw / 2;
+      for (let k = 0; k < 2 && i < rows; k++, i++) addMazeRow(top - i * rh, rh, l, rr, l, rr);
+      gc = nc;
+    } else {
+      const len = 2 + Math.floor(rnd() * 3);
+      for (let k = 0; k < len && i < rows; k++, i++) { addMazeRow(top - i * rh, rh, gc - gw / 2, gc + gw / 2, gc - gw / 2, gc + gw / 2); maybeMazeExtras(top - i * rh, gc, gw, i); }
+    }
+  }
+  mazeTotal = (py - (top - (rows - 1) * rh)) + rh;
+}
+// ¿choca un círculo (x, y, r) con las paredes de esta fila?
+function mazeBlocks(o, x, y, r) { const bottom = o.y + o.h / 2, tt = Math.max(0, Math.min(1, (bottom - y) / o.h)), gl = o.bx + (o.fx - o.bx) * tt, gr = o.ty + (o.fy - o.ty) * tt; return x - r < gl || x + r > gr; }
+function drawMazeWall(o) {
+  if (o.y < -o.h - U * 5 || o.y > H + o.h) return;
+  const th = mazeTheme(), t = o.y - o.h / 2, b = o.y + o.h / 2;
+  for (let side = 0; side < 2; side++) {
+    const pts = side === 0 ? [0, b, o.bx, b, o.fx, t, 0, t] : [o.ty, b, W, b, W, t, o.fy, t];
+    polyPath(pts); fillC(th[0]); ctx.fill();
+    ctx.save(); polyPath(pts); ctx.clip(); strokeC(withAlpha(th[2], .22), U * .25); const seed = o.y * .37;
+    ctx.beginPath();
+    if (th[3] === 0) for (let gx = U * 3; gx < W; gx += U * 7) { ctx.moveTo(gx, t); ctx.lineTo(gx + U * 2, o.y); ctx.lineTo(gx - U, b); }
+    else if (th[3] === 2) for (let gx = 0; gx < W; gx += U * 6) { ctx.moveTo(gx, b); ctx.lineTo(gx + U * 3, t); ctx.lineTo(gx + U * 6, b); }
+    else if (th[3] === 3) { ctx.moveTo(0, o.y); ctx.lineTo(W, o.y); for (let gx = (Math.floor(o.y / o.h) % 2) * U * 4; gx < W; gx += U * 8) { ctx.moveTo(gx, t); ctx.lineTo(gx, o.y); } }
+    else if (th[3] === 4) for (let gx = U * 2; gx < W; gx += U * 6) { ctx.moveTo(gx, t); ctx.lineTo(gx + Math.sin(gx * .3 + seed) * U * 3, b); }
+    ctx.stroke();
+    if (th[3] === 1) for (let gx = U * 4; gx < W; gx += U * 9) circle(gx + Math.sin(gx + seed) * U * 2, o.y, U * 1.4, withAlpha(th[2], .16));
+    if (th[3] === 5) for (let gx = U * 3; gx < W; gx += U * 6) circle(gx, o.y, U * .7, withAlpha(th[2], .2));
+    ctx.restore();
+  }
+  for (const [c, wd] of [[withAlpha(th[1], .3), U * 1.1], [th[1], U * .4]]) { ctx.beginPath(); if (o.bx > 1) { ctx.moveTo(o.bx, b); ctx.lineTo(o.fx, t); } if (o.ty < W - 1) { ctx.moveTo(o.ty, b); ctx.lineTo(o.fy, t); } strokeC(c, wd); ctx.stroke(); }
+}
+
 // ---------- generación ----------
 function spawnObstacle(speed) {
   const r = rnd();
   if (level >= 3 && r < .10) { spawnWall(speed); return .6; }
   const o = mkObj();
-  if (level >= 2 && r < .24) { o.type = LASER; o.w = U * 2.8; o.h = U * 18; o.x = rnd() < .5 ? px + (rnd() - .5) * U * 20 : rnd() * W; o.x = Math.max(U * 4, Math.min(W - U * 4, o.x)); o.y = -o.h / 2; o.vy = speed * 2.6; o.warn = .9; o.hp = 999; }
+  if (level >= 2 && r < .24) { o.type = LASER; o.w = U * 2.8; o.h = U * 18; o.x = rnd() < .5 ? px + (rnd() - .5) * U * 20 : rnd() * W; o.x = Math.max(U * 4, Math.min(W - U * 4, o.x)); o.y = -o.h / 2; o.vy = speed * 2.6; o.warn = .9; o.hp = 999; o.col = laserColor(); }
   else if (level >= 2 && r < .42) { o.type = SPIKE; o.r = U * (3 + rnd() * 1.5); o.bx = U * 15 + rnd() * (W - U * 30); o.x = o.bx; o.y = -o.r; o.vy = speed * (.75 + rnd() * .3); o.amp = U * (6 + rnd() * 14); o.freq = 2 + rnd() * 2.5; o.vr = 360 * (rnd() < .5 ? 1 : -1); o.hp = 2; }
   else if (level >= 3 && r < .54) { o.type = HUNTER; o.face = randomFace(); o.r = o.face >= 0 ? U * 4 : U * 3; o.x = rnd() * W; o.y = -o.r; o.vy = speed * .7; o.hp = o.maxHp = 2; o.blinkPh = rnd() * 3; }
   else { objs.push(makeMeteor(-1, -1, -1, speed)); return 0; }
@@ -938,28 +1135,20 @@ function spawnEnemy() {
 }
 function dropScrap(x, y) { const p = mkObj(); p.type = P_SCRAP; p.r = U * 2.6; p.bx = Math.max(U * 8, Math.min(W - U * 8, x)); p.x = p.bx; p.y = y; p.vy = H * .3; p.amp = U * 2; pickups.push(p); }
 function spawnBoss() {
-  const o = mkObj(); o.type = BOSS; o.r = U * 11; o.x = W / 2; o.y = -o.r * 1.5; o.ty = H * .2; o.vx = U * (12 + def.world * 2);
-  o.hp = o.maxHp = def.bossHp; o.fireT = 2.2; o.face = randomFaceAny(); o.blinkPh = rnd() * 3; boss = o; objs.push(o); enemyT = 9999;
+  // cada mundo tiene su Protector Galáctico (sin caras)
+  const o = mkObj(); o.type = BOSS; o.kind = def.world; o.r = U * (10.5 + Math.min(4, def.world / 4)); o.x = W / 2; o.y = -o.r * 1.8; o.ty = H * .2; o.bx = W / 2; o.vx = U * (12 + def.world * 1.5);
+  o.hp = o.maxHp = def.bossHp; o.fireT = 2.2; o.face = -1; o.blinkPh = rnd() * 3; boss = o; objs.push(o); enemyT = 9999;
 }
-function addEBullet(x, y, ang, sp) { const b = mkObj(); b.x = x; b.y = y; b.vx = Math.cos(ang) * sp; b.vy = Math.sin(ang) * sp; b.r = U * 1.3; ebullets.push(b); }
-function bossAttack(o, frac) {
-  o.jawT = .5; const pattern = Math.floor(o.amp) % 3; o.amp++;
-  const sp = H * .38 * cBullet * (frac < .5 ? 1.2 : 1), aim = Math.atan2(py - o.y, px - o.x);
-  if (pattern === 0) { const n = frac < .5 ? 7 : 5; for (let k = 0; k < n; k++) addEBullet(o.x, o.y + o.r * .5, aim + (k - (n - 1) / 2) * .16, sp); }
-  else if (pattern === 1) { const n = 10 + def.world * 2 + (frac < .5 ? 4 : 0), off = rnd() * Math.PI; for (let k = 0; k < n; k++) addEBullet(o.x, o.y, off + k * Math.PI * 2 / n, sp * .8); }
-  else {
-    for (let k = -1; k <= 1; k += 2) { const h = mkObj(); h.type = HUNTER; h.face = randomFace(); h.r = h.face >= 0 ? U * 4 : U * 3; h.x = o.x + k * o.r; h.y = o.y + o.r * .5; h.vy = H * .28 * cSpeed; h.hp = h.maxHp = 2; h.blinkPh = rnd() * 3; objs.push(h); }
-    addEBullet(o.x, o.y + o.r * .5, aim, sp * 1.2);
-  }
-  Sfx.play(Sfx.ENEMY_SHOT);
-}
+function addEBullet(x, y, ang, sp) { addEBulletK(x, y, ang, sp, 0, 0); }
 function enemyShoot(o) {
   const dx = px - o.x, dy = py - o.y, d = Math.hypot(dx, dy); if (d < 1) return;
-  o.jawT = .35; const sp = H * .42 * (1 + level * .04) * cBullet, n = level >= cSpread ? 3 : 1;
-  for (let k = 0; k < n; k++) addEBullet(o.x, o.y + o.r * .6, Math.atan2(dy, dx) + (k - (n - 1) / 2) * .25, sp);
+  o.jawT = .35; const sp = H * .42 * (1 + level * .04) * cBullet, n = level >= cSpread ? 3 : 1, st = stage();
+  // el disparo enemigo cambia con el nivel: recto, en onda o en ráfaga doble
+  const kind = st >= 2 && rnd() < .3 ? 1 : 0, bursts = st >= 3 && rnd() < .35 ? 2 : 1;
+  for (let q = 0; q < bursts; q++) for (let k = 0; k < n; k++) addEBulletK(o.x, o.y + o.r * .6 + q * U * 3, Math.atan2(dy, dx) + (k - (n - 1) / 2) * .25, sp * (1 - q * .12), kind, EB_COLS[st]);
   Sfx.play(Sfx.ENEMY_SHOT);
 }
-function addBullet(x, y, vx) { const b = mkObj(); b.x = x; b.y = y; b.vx = vx; b.vy = -H * 1.4; b.r = U * .9; b.dmg = P.damage(); b.pierce = prog.up[U_PIERCE]; bullets.push(b); }
+function addBullet(x, y, vx) { const b = mkObj(); b.x = x; b.y = y; b.vx = vx; b.vy = -H * 1.4; b.r = U * .9; b.dmg = P.damage(); b.pierce = prog.up[U_PIERCE]; b.kind = stage(); bullets.push(b); }
 function spawnPickup(x, y, speed) {
   const p = mkObj(), r = rnd();
   p.type = r < .40 ? P_STAR : r < .55 ? P_SHIELD : r < .67 ? P_SLOW : r < .80 ? P_BOMB : P_GUN;
@@ -980,7 +1169,7 @@ function spark(x, y, color, n) {
   for (let i = 0; i < n && parts.length < 600; i++) { const a = rnd() * Math.PI * 2, sp = U * (6 + rnd() * 22), l = .2 + rnd() * .3; parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: l, max: l, size: U * (.2 + rnd() * .4), color }); }
 }
 function addText(s, x, y, color, size) { texts.push({ s, x: Math.max(U * 20, Math.min(W - U * 20, x)), y, color, size, life: 1.1 }); }
-function colorOf(o) { return o.type === SPIKE ? C_MAGENTA : o.type === LASER ? C_YELLOW : o.type === WALL ? C_RED : o.type === HUNTER ? C_GREEN : o.type === ENEMY ? 0xFFFF4FA0 : o.type === BOSS ? C_RED : C_ORANGE; }
+function colorOf(o) { return o.type === SPIKE ? C_MAGENTA : o.type === LASER ? (o.col || C_YELLOW) : o.type === WALL ? C_RED : o.type === HUNTER ? C_GREEN : o.type === ENEMY ? 0xFFFF4FA0 : o.type === BOSS ? bossGlow(o.kind) : o.type === ALIEN ? ALIEN_COLS[o.kind % 3] : o.type === SPIDER ? 0xFFFF5A2B : o.type === MAZE ? mazeTheme()[1] : C_ORANGE; }
 function pickupColor(t) { return [C_YELLOW, C_CYAN, C_PURPLE, C_ORANGE, C_LIME, C_SILVER][t] || C_YELLOW; }
 
 // ---------- récords ----------
@@ -1099,22 +1288,10 @@ function drawPortal(o) {
   circle(o.x - hw, o.y, U * 1.2, withAlpha(C_WHITE, a)); circle(o.x + hw, o.y, U * 1.2, withAlpha(C_WHITE, a));
   for (let k = 0; k < 6; k++) { const g = clock * 3 + k * Math.PI / 3; circle(o.x + Math.cos(g) * hw, o.y + Math.sin(g) * hh, U * .5, withAlpha(C_WHITE, a)); }
 }
-function drawMazeWall(o) {
-  if (o.y < -o.h - U * 5 || o.y > H + o.h) return;
-  const wc = def ? WORLD_COLORS[def.world] : C_CYAN, l = o.x - o.w / 2, t = o.y - o.h / 2, r = o.x + o.w / 2, b = o.y + o.h / 2;
-  fillC(0xFF0B1226); ctx.fillRect(l, t, o.w, o.h);
-  strokeC(withAlpha(wc, .18), U * .2); ctx.beginPath(); for (let gx = l + U * 4; gx < r; gx += U * 4) { ctx.moveTo(gx, t); ctx.lineTo(gx, b); } ctx.moveTo(l, o.y); ctx.lineTo(r, o.y); ctx.stroke();
-  strokeC(withAlpha(wc, .85), U * .35); ctx.beginPath(); if (l > 1) { ctx.moveTo(l, t); ctx.lineTo(l, b); } if (r < W - 1) { ctx.moveTo(r, t); ctx.lineTo(r, b); } ctx.stroke();
-}
-function drawDebris(d) {
-  const B = FACE_SIZE, cut = Math.floor(d.face.mouthY * B), s = d.r * 2, my = (d.face.mouthY - .5) * s;
-  ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot * Math.PI / 180); ctx.globalAlpha = Math.max(0, Math.min(1, d.life / .5));
-  if (d.top) ctx.drawImage(d.face.bmp, 0, 0, B, cut, -d.r, -d.r, s, my + d.r); else ctx.drawImage(d.face.bmp, 0, cut, B, B - cut, -d.r, my, s, d.r - my);
-  ctx.restore();
-}
-
-// ---------- obstáculos y enemigos ----------
 function drawObj(o) {
+  if (o.type === BOSS) { drawProtector(o); return; }
+  if (o.type === ALIEN) { drawAlien(o); return; }
+  if (o.type === SPIDER) { drawSpider(o); return; }
   const fi = faceOf(o);
   if (fi) {
     const squash = Math.sin(o.t * (o.type === HUNTER ? 9 : 4) + o.blinkPh), recoil = o.jawT > 0 ? Math.sin(Math.min(1, o.jawT / .35) * Math.PI) : 0;
@@ -1150,15 +1327,16 @@ function drawObj(o) {
     ctx.beginPath(); ctx.ellipse(0, -r * .375, r * .55, r * .475, 0, Math.PI, Math.PI * 2); ctx.closePath(); fillC(o.flashT > 0 ? C_WHITE : 0xFF6BE7FF); ctx.fill();
     for (let k = -1; k <= 1; k++) { const on = (Math.floor(clock * 6) + k + 1) % 3 === 0; circle(k * r * .7, r * .08, r * .13, on ? C_YELLOW : 0xFF553300); }
   } else if (o.type === LASER) {
+    const lc = o.col || C_YELLOW; // el láser cambia de color según el mundo / nivel
     if (o.warn > 0) {
-      const a = .35 + .35 * Math.sin(clock * 30); strokeC(withAlpha(C_RED, a), U * .4); ctx.beginPath();
+      const a = .35 + .35 * Math.sin(clock * 30); strokeC(withAlpha(lc, a), U * .4); ctx.beginPath();
       for (let yy = 0; yy < H; yy += U * 4) { ctx.moveTo(o.x, yy); ctx.lineTo(o.x, yy + U * 2); } ctx.stroke();
-      const ty = U * 16; polyPath([o.x, ty - U * 3.5, o.x + U * 3.5, ty + U * 2.5, o.x - U * 3.5, ty + U * 2.5]); fillC(withAlpha(C_RED, Math.min(1, .5 + a))); ctx.fill();
+      const ty = U * 16; polyPath([o.x, ty - U * 3.5, o.x + U * 3.5, ty + U * 2.5, o.x - U * 3.5, ty + U * 2.5]); fillC(withAlpha(lc, Math.min(1, .5 + a))); ctx.fill();
       text('!', o.x, ty + U * 2, U * 4, 0xFF000000);
     } else {
       const hw = o.w / 2, hh = o.h / 2;
-      rrPath(o.x - hw - U * 1.2, o.y - hh - U, o.x + hw + U * 1.2, o.y + hh + U, U * 2); fillC(withAlpha(C_YELLOW, .25)); ctx.fill();
-      rrPath(o.x - hw, o.y - hh, o.x + hw, o.y + hh, hw); fillC(C_YELLOW); ctx.fill();
+      rrPath(o.x - hw - U * 1.2, o.y - hh - U, o.x + hw + U * 1.2, o.y + hh + U, U * 2); fillC(withAlpha(lc, .25)); ctx.fill();
+      rrPath(o.x - hw, o.y - hh, o.x + hw, o.y + hh, hw); fillC(lc); ctx.fill();
       rrPath(o.x - hw * .4, o.y - hh + U, o.x + hw * .4, o.y + hh - U, hw); fillC(C_WHITE); ctx.fill();
     }
   } else if (o.type === WALL) {
@@ -1178,6 +1356,11 @@ function drawBullet(b) {
     ctx.restore(); return;
   }
   if (b.pierce > 0) { rrPath(b.x - b.r * 1.8, b.y - b.r * 5, b.x + b.r * 1.8, b.y + b.r * 4, b.r * 2); fillC(withAlpha(C_MAGENTA, .35)); ctx.fill(); }
+  // el disparo cambia de aspecto al subir de nivel (b.kind = etapa 0..4)
+  if (b.kind === 1) { const c1 = gunT > 0 ? C_LIME : 0xFF3BFF7A; circle(b.x, b.y, b.r * 2.6, withAlpha(c1, .3)); ctx.beginPath(); ctx.ellipse(b.x, b.y - b.r * .2, b.r * 1.1, b.r * 2.4, 0, 0, Math.PI * 2); fillC(c1); ctx.fill(); circle(b.x, b.y - b.r * .6, b.r * .55, C_WHITE); return; }
+  if (b.kind === 2) { const c1 = gunT > 0 ? C_LIME : C_ORANGE; circle(b.x, b.y, b.r * 2.4, withAlpha(c1, .3)); polyPath([b.x, b.y - b.r * 3.2, b.x + b.r, b.y + b.r * 1.5, b.x, b.y + b.r * (2.4 + Math.sin(b.t * 50)), b.x - b.r, b.y + b.r * 1.5]); fillC(c1); ctx.fill(); circle(b.x, b.y - b.r * .8, b.r * .5, C_YELLOW); return; }
+  if (b.kind === 3) { const c1 = gunT > 0 ? C_LIME : C_MAGENTA; circle(b.x, b.y, b.r * 2.8, withAlpha(c1, .25)); ctx.beginPath(); ctx.ellipse(b.x, b.y + b.r * .6, b.r * 2, b.r * 2, 0, Math.PI * 1.11, Math.PI * 1.89); strokeC(c1, b.r * .9); ctx.stroke(); ctx.beginPath(); ctx.ellipse(b.x, b.y + b.r * .6, b.r * 2, b.r * 2, 0, Math.PI * 1.2, Math.PI * 1.8); strokeC(C_WHITE, b.r * .35); ctx.stroke(); return; }
+  if (b.kind === 4) { const c1 = gunT > 0 ? C_LIME : 0xFFC08CFF; rrPath(b.x - b.r * 1.4, b.y - b.r * 6, b.x + b.r * 1.4, b.y + b.r * 3, b.r); fillC(withAlpha(c1, .3)); ctx.fill(); rrPath(b.x - b.r * .6, b.y - b.r * 5.5, b.x + b.r * .6, b.y + b.r * 2.5, b.r * .6); fillC(c1); ctx.fill(); fillC(C_WHITE); ctx.fillRect(b.x - b.r * .22, b.y - b.r * 5, b.r * .44, b.r * 7); return; }
   const c = gunT > 0 ? C_LIME : C_CYAN;
   rrPath(b.x - b.r * 1.8, b.y - b.r * 4, b.x + b.r * 1.8, b.y + b.r * 4, b.r * 2); fillC(withAlpha(c, .3)); ctx.fill();
   rrPath(b.x - b.r * .8, b.y - b.r * 3, b.x + b.r * .8, b.y + b.r * 3, b.r); fillC(c); ctx.fill();
@@ -1187,7 +1370,12 @@ function drawDrone(x, y) {
   const s = U * 1.8; glowCircle(x, y, s * 1.3, C_LIME, U * .25, .5);
   polyPath([x, y - s, x + s, y, x, y + s, x - s, y]); fillC(0xFF1A2A10); ctx.fill(); strokeC(C_LIME, U * .4); ctx.stroke(); circle(x, y, s * .35, C_LIME);
 }
-function drawEnemyBullet(b) { const p = 1 + .2 * Math.sin(b.t * 20); circle(b.x, b.y, b.r * 2 * p, withAlpha(C_MAGENTA, .3)); circle(b.x, b.y, b.r, C_MAGENTA); circle(b.x, b.y, b.r * .45, C_WHITE); }
+function drawEnemyBullet(b) {
+  const col = b.col || C_MAGENTA, p = 1 + .2 * Math.sin(b.t * 20);
+  if (b.kind === 2 || b.kind === 3) { circle(b.x, b.y, b.r * 2.4 * p, withAlpha(col, .25)); ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 1.5, 0, Math.PI * 2); strokeC(col, U * .35); ctx.stroke(); circle(b.x, b.y, b.r, col); circle(b.x, b.y, b.r * .4, C_WHITE); return; }
+  if (b.kind === 1) { circle(b.x, b.y, b.r * 2 * p, withAlpha(col, .3)); polyPath([b.x, b.y - b.r * 1.6, b.x + b.r, b.y, b.x, b.y + b.r * 1.6, b.x - b.r, b.y]); fillC(col); ctx.fill(); return; }
+  circle(b.x, b.y, b.r * 2 * p, withAlpha(col, .3)); circle(b.x, b.y, b.r, col); circle(b.x, b.y, b.r * .45, C_WHITE);
+}
 function drawGear(x, y, r, col) {
   fillC(col);
   for (let k = 0; k < 8; k++) { ctx.save(); ctx.translate(x, y); ctx.rotate((k * 45 + clock * 40) * Math.PI / 180); ctx.fillRect(-r * .22, -r * 1.1, r * .44, r * .5); ctx.restore(); }
@@ -1317,7 +1505,8 @@ function drawHud() {
 }
 function drawObjective(y) {
   let label;
-  if (def.obj === OBJ_BOSS) label = 'JEFE';
+  if (def.obj === OBJ_BOSS) label = PROTECTORS[def.world % PROTECTORS.length];
+  else if (def.obj === OBJ_SQUAD) label = 'ESCUADRÓN ' + Math.min(def.target, squadWave + 1) + '/' + def.target;
   else if (def.obj === OBJ_SURVIVE || def.obj === OBJ_PERFECT) label = goalShort(def) + ' ' + Math.max(0, Math.ceil(def.target - elapsed)) + ' s';
   else if (def.obj === OBJ_MAZE) label = 'LABERINTO ' + Math.floor(Math.min(1, objectiveProgress()) * 100) + ' %';
   else { const v = def.obj === OBJ_KILL ? kills : def.obj === OBJ_STARS ? starsGot : portalsGot; label = goalShort(def) + ' ' + Math.min(v, def.target) + '/' + def.target; }
@@ -1357,8 +1546,9 @@ const HELP_TEXT = [
     [H_DOT, 'Destruye: derriba los objetivos antes de que acabe el tiempo.'],
     [H_DOT, 'Estrellas: recoge las estrellas pedidas a tiempo.'],
     [H_DOT, 'Portales: atraviesa los portales a tiempo.'],
-    [H_DOT, 'Laberinto: cruza entre los muros sin chocar; cada choque te quita un escudo. Aquí no se dispara: solo esquivar.'],
-    [H_DOT, 'Jefe: el último nivel de cada mundo. ¡Vacía su barra de vida!']]],
+    [H_DOT, 'Laberinto: cruza los pasillos (rectos, en diagonal y con giros) sin chocar; cada choque te quita un escudo. Sin armas, salvo desde el nivel 41, donde hay arañas galácticas que disparan.'],
+    [H_DOT, 'Escuadrón: oleadas de alienígenas en formación que bajan en picado y disparan. Derribarlos en picado vale el doble.'],
+    [H_DOT, 'Protector Galáctico: el último nivel de cada mundo. Cada uno es una criatura distinta, con sus propios ataques y movimientos, y son más duros cuanto más avanzas.']]],
   ['PUNTOS Y RÉCORDS', C_YELLOW, [
     [H_DOT, 'Bonus de rapidez: en los niveles con tiempo y en los jefes, cuanto antes termines más puntos.'],
     [H_DOT, 'Bonus intacto: si terminas un nivel sin recibir golpes.'],
@@ -1374,9 +1564,10 @@ const HELP_TEXT = [
     [P_SCRAP, 'Chatarra: +3 para gastar en el TALLER. ¡Escasea: aprovéchala!']]],
   ['PELIGROS', C_RED, [
     [H_DOT, 'Meteoritos: las rocas grandes se rompen en trozos. Destruye la roca y todos sus trozos para ganar un bonus.'],
-    [H_DOT, 'Láseres: primero avisan con una línea y luego disparan. ¡Apártate!'],
+    [H_DOT, 'Láseres: primero avisan con una línea de puntos y un triángulo con «!» y luego cae el rayo. Su color cambia según el mundo. ¡Apártate!'],
     [H_DOT, 'Muros, pinchos y cazadores que te persiguen.'],
-    [H_DOT, 'Naves y caras enemigas que te disparan.']]],
+    [H_DOT, 'Naves y caras enemigas que te disparan; sus disparos cambian (rectos, en onda, en ráfaga) al avanzar.'],
+    [H_DOT, 'Modo libre: cada 3 niveles llega un escuadrón alienígena.']]],
   ['CARGAS (AVENTURA)', C_ORANGE, [
     [H_BOLT, 'Cada vez que fallas un nivel pierdes 1 carga. Ganar no gasta cargas.'],
     [H_BOLT, 'Tienes hasta 5 y se recupera 1 cada 20 minutos.'],
@@ -1592,9 +1783,10 @@ function drawFacesScreen() {
 function nodeY(n) { return H * .84 - (n - 1) * U * 20 + mapScroll; }
 function nodeX(n) { return W / 2 + Math.sin((n - 1) * 1.1) * W * .27; }
 function drawLevelBadge(obj, x, y, s) {
-  if (obj !== OBJ_PORTAL && obj !== OBJ_MAZE) return;
+  if (obj !== OBJ_PORTAL && obj !== OBJ_MAZE && obj !== OBJ_SQUAD) return;
   circle(x, y, s * 1.5, 0xEE101526);
-  if (obj === OBJ_PORTAL) { ctx.beginPath(); ctx.ellipse(x, y, s * 1.05, s * .5, 0, 0, Math.PI * 2); strokeC(C_CYAN, s * .3); ctx.stroke(); }
+  if (obj === OBJ_SQUAD) { const q = s * 1.8 / 8; fillC(ALIEN_COLS[1]); ALIEN_ART[1].forEach((row, yy) => { for (let xx = 0; xx < 8; xx++) if (row[xx] === '1') ctx.fillRect(x - s * .9 + xx * q, y - s * .8 + yy * q, q * .9, q * .9); }); }
+  else if (obj === OBJ_PORTAL) { ctx.beginPath(); ctx.ellipse(x, y, s * 1.05, s * .5, 0, 0, Math.PI * 2); strokeC(C_CYAN, s * .3); ctx.stroke(); }
   else { strokeC(C_YELLOW, s * .25); ctx.beginPath(); ctx.moveTo(x - s, y - s * .6); ctx.lineTo(x + s * .4, y - s * .6); ctx.moveTo(x - s * .4, y); ctx.lineTo(x + s, y); ctx.moveTo(x - s, y + s * .6); ctx.lineTo(x + s * .4, y + s * .6); ctx.stroke(); }
 }
 function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -1681,13 +1873,13 @@ function drawLevelCard(n) {
   const d = levelDef(n, aDiff), wc = d.obj === OBJ_BOSS ? C_RED : WORLD_COLORS[d.world], cr = cardRect();
   rrPath(cr[0], cr[1], cr[2], cr[3], U * 5); fillC(0xF0101526); ctx.fill(); strokeC(wc, U * .6); ctx.stroke();
   const y = cr[1] + U * 11;
-  glowText(d.obj === OBJ_BOSS ? 'JEFE ' + (d.world + 1) : 'NIVEL ' + n, W / 2, y, U * 8, wc, 1);
+  glowText(d.obj === OBJ_BOSS ? PROTECTORS[d.world % PROTECTORS.length] : 'NIVEL ' + n, W / 2, y, U * 8, wc, 1);
   text('Mundo ' + (d.world + 1) + ' · ' + WORLDS[d.world], W / 2, y + U * 6, U * 3, withAlpha(wc, .8));
   { const mcol = aDiff === 0 ? C_YELLOW : C_RED; font(U * 2.6); const pw = ctx.measureText(MODE_NAMES[aDiff]).width + U * 4; rrPath(cr[2] - U * 3 - pw, cr[1] + U * 2.5, cr[2] - U * 3, cr[1] + U * 7, U * 2.2); fillC(withAlpha(mcol, .25)); ctx.fill(); text(MODE_NAMES[aDiff], cr[2] - U * 3 - pw / 2, cr[1] + U * 5.7, U * 2.6, mcol); }
   const st = P.starsOf(n, aDiff); for (let k = 0; k < 3; k++) drawStarIcon(W / 2 + (k - 1) * U * 9, y + U * 14, U * 3.5, k < st ? C_YELLOW : 0x44FFFFFF);
   text(goal(d), W / 2, y + U * 25, U * 3.8, C_WHITE);
   if (d.noGun) { const nt = d.obj === OBJ_MAZE ? 'Sin armas · cada choque con la pared: -1 escudo' : 'Sin armas: solo esquivar'; font(U * 3.3); drawNoGun(W / 2 - ctx.measureText(nt).width / 2 - U * 4, y + U * 30, U * 1.6); text(nt, W / 2, y + U * 31, U * 3.3, C_ORANGE); }
-  else text(d.hits === 1 ? 'Un solo golpe y fuera' : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : (d.hits + prog.up[U_EXTRA]) + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
+  else text(d.obj === OBJ_MAZE && d.bugs ? '¡Arañas que disparan! · choque con la pared: -1 escudo' : d.obj === OBJ_SQUAD ? 'Alienígenas en formación que bajan en picado' : d.obj === OBJ_BOSS ? 'Protector Galáctico del mundo ' + (d.world + 1) : d.hits === 1 ? 'Un solo golpe y fuera' : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : (d.hits + prog.up[U_EXTRA]) + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
   { const xm = aDiff === M_EXPERT ? 1.5 : 1, timed = d.timeLimit > 0 || d.obj === OBJ_BOSS;
     text(st === 0 ? 'Primera vez: +' + Math.round(firstWinScrap(n, 1) * xm) + ' a +' + Math.round(firstWinScrap(n, 3) * xm) + ' chatarra' + (timed ? ' · ¡bonus por rapidez!' : ' · bonus si no te dan')
       : timed ? 'Termina antes para sumar bonus de rapidez' : 'Sin golpes: bonus de puntos', W / 2, y + U * 36, U * 2.8, 0xAAFFFFFF); }
@@ -1709,7 +1901,7 @@ function endButtons() { return [H * .76, H * .76 + U * 15]; }
 function drawLevelEnd() {
   const a = Math.min(1, endT * 2); ctx.fillStyle = 'rgba(0,0,0,' + (.63 * a).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H);
   const rech = mode === MODE_RECHARGE;
-  const title = endWin ? (rech ? '¡CARGA RECUPERADA!' : def.obj === OBJ_BOSS ? '¡JEFE DERROTADO!' : '¡NIVEL SUPERADO!') : endCasi ? '¡CASI!' : 'NIVEL FALLIDO';
+  const title = endWin ? (rech ? '¡CARGA RECUPERADA!' : def.obj === OBJ_BOSS ? '¡PROTECTOR DERROTADO!' : '¡NIVEL SUPERADO!') : endCasi ? '¡CASI!' : 'NIVEL FALLIDO';
   glowText(title, W / 2, H * .16, U * (title.length > 14 ? 7 : 9), endWin ? C_YELLOW : endCasi ? C_ORANGE : C_RED, a);
   let y = H * .3;
   if (endWin) {
