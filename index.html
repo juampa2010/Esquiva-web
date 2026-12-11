@@ -188,7 +188,7 @@ function levelDef(n, mode) {
     else { d.obj = OBJ_KILL; d.target = Math.round(lerp(10, 50, t)); d.timeLimit = Math.round(lerp(60, 110, t)); d.enemy *= .6; }
   }
   else if (idx === 2) { d.obj = OBJ_STARS; d.target = Math.round(lerp(6, 22, t)); d.timeLimit = Math.round(lerp(50, 95, t)); }
-  else if (idx === 3) { d.obj = OBJ_PORTAL; d.target = Math.round(lerp(9, 24, t)); d.timeLimit = Math.round(lerp(45, 90, t)); }
+  else if (idx === 3) { d.obj = OBJ_PORTAL; d.target = Math.round(lerp(9, 24, t)); d.timeLimit = Math.round(lerp(51, 111, t)); }
   else { d.obj = OBJ_BOSS; d.target = 1; d.bossHp = Math.round(lerp(60, 400, t)); }
   // laberintos: un nivel en 2 de cada 3 mundos a partir del mundo 3
   if (w >= 2 && w % 3 !== 1 && idx === (w % 3 === 0 ? 0 : 2)) { d.obj = OBJ_MAZE; d.target = Math.round(lerp(45, 95, t)); d.timeLimit = 0; d.hits = n <= 20 ? 4 : 3; d.enemy = lerp(1.33, .5, t); d.bugs = n >= 41; d.noGun = !d.bugs; /* desde el 41 hay arañas que disparan */ }
