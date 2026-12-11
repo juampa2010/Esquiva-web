@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '3.9';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '3.9.1';
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, U = 1, DPR = 1, pr = 4;
@@ -1928,10 +1928,11 @@ function drawAbout() {
   text('Versión ' + APP_VERSION, W / 2, ty + U * 36, U * 4, C_CYAN);
   const paras = ['Arcade espacial: esquiva meteoritos, rayos y enemigos, dispara, recoge power-ups, mejora tu nave en el taller y supera los 100 niveles de la Aventura o llega lo más lejos posible en el Modo libre.',
     'Creado por Juampa.',
+    'Colaboradores: Diego.',
     'Gráficos y sonidos generados por código, sin imágenes ni música de terceros.',
     'Tu progreso se guarda solo en este dispositivo. A la tabla de récords online solo se envían el nombre que elijas y tus puntuaciones.'];
   let y = ty + U * 46; font(U * 3.4);
-  for (const p of paras) { font(U * 3.4); for (const ln of wrapText(p, W - U * 16)) { text(ln, W / 2, y, U * 3.4, p.startsWith('Creado') ? C_WHITE : 0xCCFFFFFF); y += U * 4.8; } y += U * 3; }
+  for (const p of paras) { font(U * 3.4); for (const ln of wrapText(p, W - U * 16)) { text(ln, W / 2, y, U * 3.4, p.startsWith('Creado') || p.startsWith('Colab') ? C_WHITE : 0xCCFFFFFF); y += U * 4.8; } y += U * 3; }
   text(COPYRIGHT, W / 2, y + U * 2, U * 3.2, 0x99FFFFFF);
   drawButton('VOLVER', W / 2, H - U * 14, 0xFF9AA4B8, 1);
 }
