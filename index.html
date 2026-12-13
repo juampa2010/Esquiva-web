@@ -52,6 +52,8 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
 const COPYRIGHT = '© Juampa 2026', APP_VERSION = '1.1';
+// nombre por defecto en el idioma actual (si el guardado es el genérico de otro idioma, se traduce)
+function defName(n) { n = (n || '').trim(); return (!n || n === 'JUGADOR' || n === 'PLAYER' || n === '玩家') ? T('JUGADOR') : n; }
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, U = 1, DPR = 1, pr = 4;
@@ -637,7 +639,7 @@ function sendLevelRecord(n, pts, stars) {
     else if (r.rank > 0) { endLvMsg = F(ad === M_EXPERT ? '¡PODIO! {0}º del nivel (EXPERTO)' : '¡PODIO! {0}º del nivel', r.rank + 1); Sfx.play(Sfx.COIN); }
     else if (r.best) endLvMsg = F('Récord: {0} · {1} · {2}', fmtPts(r.best.puntos), r.best.nombre, fmtTime(r.best.tiempo || 0));
   };
-  if (!myName()) dialog('Récords por nivel', '¿Con qué nombre quieres aparecer en los récords?', [{ id: 'n', label: 'Tu nombre', value: '', max: 12 }], 'GUARDAR', v => { const nm = (v.n || '').trim().toUpperCase() || 'JUGADOR'; store.set('lastName', nm); go(nm); });
+  if (!myName()) dialog('Récords por nivel', '¿Con qué nombre quieres aparecer en los récords?', [{ id: 'n', label: 'Tu nombre', value: '', max: 12 }], 'GUARDAR', v => { const nm = (v.n || '').trim().toUpperCase() || T('JUGADOR'); store.set('lastName', nm); go(nm); });
   else go(myName());
 }
 function drawCrown(x, y, s) {
@@ -1504,7 +1506,7 @@ function pickupColor(t) { return [C_YELLOW, C_CYAN, C_PURPLE, C_ORANGE, C_LIME, 
 function qualifies(s) { if (s <= 0 || savedResult) return false; const l = REC.lists[diff]; return l.length < REC.MAX || s > l[l.length - 1].score; }
 async function saveResult(name) {
   if (savedResult) return; savedResult = true;
-  const r = { name: (name || '').trim().toUpperCase().slice(0, 12) || 'JUGADOR', score: Math.floor(score), level, kills, date: Date.now() };
+  const r = { name: (name || '').trim().toUpperCase().slice(0, 12) || T('JUGADOR'), score: Math.floor(score), level, kills, date: Date.now() };
   store.set('lastName', r.name); uploadMsg = REC.hasServer() ? 'Enviando a la clasificación online…' : 'Guardando…'; uploadColor = C_CYAN;
   const d = diff; const res = await REC.submit(d, r);
   uploadMsg = res.msg; uploadColor = res.ok ? C_GREEN : C_YELLOW; highlightRank = res.rank; recTab = d; Sfx.play(Sfx.COIN);
@@ -1512,7 +1514,7 @@ async function saveResult(name) {
 function askName() {
   dialog(T(qualifies(Math.floor(score)) ? '¡Entras en el Top 10!' : 'Guardar resultado'),
     F('{0} puntos · nivel {1} · {2} derribos · {3}\nEscribe tu nombre:', Math.floor(score), level, kills, T('modo libre')),
-    [{ id: 'n', label: 'Nombre', value: store.get('lastName', 'JUGADOR'), max: 12 }], 'GUARDAR', v => saveResult(v.n));
+    [{ id: 'n', label: 'Nombre', value: defName(store.get('lastName', '')), max: 12 }], 'GUARDAR', v => saveResult(v.n));
 }
 function serverDialog() {
   dialog('Clasificación online', 'Dirección de la clasificación compartida (aplicación web de Google Apps Script, termina en /exec). Todos los jugadores comparten el mismo Top 10.',
