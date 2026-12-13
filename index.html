@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.0.1';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.0.2';
 // nombre por defecto en el idioma actual (si el guardado es el genérico de otro idioma, se traduce)
 function defName(n) { n = (n || '').trim(); return (!n || n === 'JUGADOR' || n === 'PLAYER' || n === '玩家') ? T('JUGADOR') : n; }
 const cv = document.getElementById('c');
@@ -2714,69 +2714,23 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 window.addEventListener('resize', resize);
 document.addEventListener('gesturestart', e => e.preventDefault());
 
-// ---------- música de fondo: tema arcade espacial con toque épico, generado por código (sin archivos de terceros) ----------
-// La menor, 128 ppm, 16 compases (30 s) en bucle: Am · F · C · G · Am · F · G · E.
-// Bajo pulsante en corcheas, arpegio en semicorcheas, colchón de cuerdas, batería 4/4 y, en la segunda mitad, melodía heroica.
-function musicPCM(SR) {
-  const BPM = 128, BEAT = 60 / BPM, BAR = BEAT * 4, LEN = BAR * 16, N = Math.floor(LEN * SR), out = new Float32Array(N), TAU = Math.PI * 2;
-  const ROOT = [0, -4, 3, -2, 0, -4, -2, -5], MINOR = [1, 0, 0, 0, 1, 0, 0, 0];
-  const hz = s => 110 * Math.pow(2, s / 12); // semitonos desde La2
-  // melodía: [semitono desde La4, pulso de inicio (desde el compás 8), duración en pulsos]
-  const MEL = [[7, 0, 1.5], [5, 1.5, .5], [3, 2, 1], [5, 3, 1], [3, 4, 1.5], [0, 5.5, .5], [3, 6, 1], [8, 7, 1], [10, 8, 2], [7, 10, 1], [3, 11, 1],
-    [5, 12, 1.5], [2, 13.5, .5], [5, 14, 1], [10, 15, 1], [12, 16, 2], [10, 18, 1], [7, 19, 1], [8, 20, 1.5], [7, 21.5, .5], [3, 22, 2],
-    [5, 24, 1], [7, 25, 1], [10, 26, 2], [11, 28, 1.5], [14, 29.5, .5], [12, 30, 2]];
-  let seed = 7, lpB = 0, hpPrev = 0, hpOut = 0;
-  const noise = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x3fffffff - 1; };
-  const saw = ph => 2 * (ph - Math.floor(ph + .5));
-  const sq = ph => (ph - Math.floor(ph)) < .5 ? 1 : -1;
-  for (let i = 0; i < N; i++) {
-    const t = i / SR, bar = Math.floor(t / BAR), ci = bar % 8, beatPos = t / BEAT, bi = Math.floor(beatPos) % 4, bt = t - Math.floor(beatPos) * BEAT, tb = t - bar * BAR;
-    const r = ROOT[ci], ch = MINOR[ci] ? [0, 3, 7] : [0, 4, 7];
-    let v = 0;
-    // colchón de cuerdas (sierra suave, dos voces desafinadas)
-    const pe = Math.min(1, tb / .25) * Math.min(1, (BAR - tb) / .05 + .6);
-    for (const s of ch) { const f = hz(r + s + 12); v += pe * .022 * (saw(f * t) + saw(f * 1.006 * t)); }
-    // bajo pulsante en corcheas (octava alterna), filtrado
-    const e8i = Math.floor(t / (BEAT / 2)), e8 = t - e8i * (BEAT / 2), bf = hz(r - 12 + (e8i % 2 ? 12 : 0));
-    const braw = saw(bf * t) * Math.exp(-e8 * 7); lpB += (braw - lpB) * .18; v += .2 * lpB;
-    // arpegio en semicorcheas (onda cuadrada suave)
-    const k = Math.floor(t / (BEAT / 4)), e16 = t - k * (BEAT / 4), ns = r + ch[k % 3] + 24 + (Math.floor(k / 3) % 2 ? 12 : 0);
-    v += .035 * Math.exp(-e16 * 18) * sq(hz(ns) * t);
-    // batería: bombo en cada pulso, caja en 2 y 4, charles en contratiempo
-    { const f = 50 + 110 * Math.exp(-bt * 30); v += .32 * Math.exp(-bt * 10) * Math.sin(TAU * f * bt); }
-    const nz = noise(); hpOut = .55 * (hpOut + nz - hpPrev); hpPrev = nz;
-    if (bi === 1 || bi === 3) v += Math.exp(-bt * 16) * (.11 * nz + .06 * Math.sin(TAU * 185 * bt));
-    { const h8 = t - Math.floor(t / (BEAT / 2)) * (BEAT / 2), off = Math.floor(t / (BEAT / 2)) % 2; v += (off ? .05 : .02) * Math.exp(-h8 * 40) * hpOut; }
-    if (ci === 7 && bi === 3) { const e = t - Math.floor(t / (BEAT / 4)) * (BEAT / 4); v += .1 * Math.exp(-e * 22) * nz; } // redoble
-    // melodía heroica en la segunda mitad (compases 8-15)
-    if (bar >= 8) {
-      const b8 = beatPos - 32;
-      for (const m of MEL) if (b8 >= m[1] && b8 < m[1] + m[2]) {
-        const nt = (b8 - m[1]) * BEAT, f = 440 * Math.pow(2, m[0] / 12) * (1 + .005 * Math.sin(TAU * 5.5 * t) * Math.min(1, nt * 3));
-        const env = Math.min(1, nt / .02) * Math.min(1, (m[2] * BEAT - nt) / .05) * (.75 + .25 * Math.exp(-nt * 4));
-        v += .06 * env * (sq(f * t) * .6 + saw(f * 2 * t) * .25 + Math.sin(TAU * f * t) * .5);
-      }
-    }
-    out[i] = v;
-  }
-  let pk = 0; for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(out[i])); const g = .85 / (pk || 1); for (let i = 0; i < N; i++) out[i] *= g;
-  const fd = Math.floor(SR * .01); for (let i = 0; i < fd; i++) { out[i] *= i / fd; out[N - 1 - i] *= i / fd; }
-  return out;
-}
+// ---------- música de fondo: tema épico de arcade original (tools/compose-musica.js), unos 5 min en bucle ----------
 const Music = {
   on: (() => { try { const v = localStorage.getItem('esq_music'); return v === null ? true : JSON.parse(v); } catch (e) { return true; } })(),
-  ac: null, gain: null, src: null, buf: null, busy: false,
+  ac: null, gain: null, src: null, buf: null, busy: false, VOL: .13, // siempre por debajo de los efectos
   start() {
     if (!this.on || this.src || this.busy) return;
     try { this.ac = this.ac || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     if (this.ac.state === 'suspended') this.ac.resume();
-    const go = () => { this.gain = this.ac.createGain(); this.gain.gain.setValueAtTime(0, this.ac.currentTime); this.gain.gain.linearRampToValueAtTime(.13, this.ac.currentTime + 2.5); this.gain.connect(this.ac.destination); this.src = this.ac.createBufferSource(); this.src.buffer = this.buf; this.src.loop = true; this.src.connect(this.gain); this.src.start(); };
+    const go = () => { this.gain = this.ac.createGain(); this.gain.gain.setValueAtTime(0, this.ac.currentTime); this.gain.gain.linearRampToValueAtTime(this.VOL, this.ac.currentTime + 2.5); this.gain.connect(this.ac.destination); this.src = this.ac.createBufferSource(); this.src.buffer = this.buf; this.src.loop = true; this.src.connect(this.gain); this.src.start(); };
     if (this.buf) return go();
-    this.busy = true; setTimeout(() => { const SR = 22050, pcm = musicPCM(SR); this.buf = this.ac.createBuffer(1, pcm.length, SR); this.buf.getChannelData(0).set(pcm); this.busy = false; if (this.on) go(); }, 50);
+    this.busy = true;
+    fetch('musica.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, ko) => this.ac.decodeAudioData(a, ok, ko))).then(b => { this.buf = b; this.busy = false; if (this.on) go(); }).catch(() => { this.busy = false; });
   },
   stop() { if (this.src) { try { this.src.stop(); } catch (e) {} this.src.disconnect(); this.src = null; } },
   toggle() { this.on = !this.on; try { localStorage.setItem('esq_music', JSON.stringify(this.on)); } catch (e) {} if (this.on) this.start(); else this.stop(); return this.on; }
 };
+
 
 // =====================================================================
 //  BUCLE
