@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.1.4';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.1.5';
 // nombre por defecto en el idioma actual (si el guardado es el genérico de otro idioma, se traduce)
 function defName(n) { n = (n || '').trim(); return (!n || n === 'JUGADOR' || n === 'PLAYER' || n === '玩家') ? T('JUGADOR') : n; }
 const cv = document.getElementById('c');
@@ -514,7 +514,8 @@ let bgGrad = null;
 function mkObj() { return { col: 0, kind: 0, mstate: 0, fx: 0, fy: 0, ang: 0, t2: 0, dmg: 1, pierce: 0, lastHit: null, missile: false, target: null, type: 0, hp: 0, maxHp: 0, face: -1, x: 0, y: 0, vx: 0, vy: 0, r: 0, w: 0, h: 0, rot: 0, vr: 0, t: 0, warn: 0, bx: 0, amp: 0, freq: 0, ty: 0, fireT: 0, flashT: 0, jawT: 0, blinkPh: 0, near: false, nearDone: false, dead: false, shape: null }; }
 
 function resize() {
-  const vw = window.innerWidth, vh = window.innerHeight;
+  // alto útil: descuenta las zonas seguras (muesca, barra de gestos) para que nada quede cortado abajo
+  const bs = getComputedStyle(document.body), vw = window.innerWidth, vh = Math.max(200, window.innerHeight - (parseFloat(bs.paddingTop) || 0) - (parseFloat(bs.paddingBottom) || 0));
   const cssH = vh, cssW = Math.min(vw, Math.round(vh * 0.62));
   DPR = Math.min(window.devicePixelRatio || 1, 2.5);
   cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
