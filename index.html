@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '1.0';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '1.1';
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, U = 1, DPR = 1, pr = 4;
@@ -62,8 +62,16 @@ const store = {
   set(k, v) { try { localStorage.setItem('esq_' + k, JSON.stringify(v)); } catch (e) {} }
 };
 
+// ---------- idiomas: 0 = español (textos originales), 1 = inglés, 2 = chino ----------
+const LANG_NAMES = ['ESPAÑOL', 'ENGLISH', '中文'], LANG_CODES = ['ES', 'EN', '中'];
+let LANG = Math.max(0, Math.min(2, store.get('lang', 0)));
+const I18N = {"  + {0} intacto":["  + {0} flawless","  + {0} 无伤"],"  + {0} rapidez":["  + {0} speed","  + {0} 速度"],"  ·  racha {0}":["  ·  streak {0}","  ·  连胜 {0}"],"+1 ESCUDO":["+1 SHIELD","+1 护盾"],"+1 VIDA":["+1 LIFE","+1 生命"],"+1 carga de energía":["+1 energy charge","+1 能量"],"+1 carga en {0}":["+1 charge in {0}","{0} 后 +1 能量"],"+1 de daño en cada disparo":["+1 damage on every shot","每发子弹伤害 +1"],"+1 escudo por nivel en cada partida":["+1 shield per level in every game","每局每级 +1 护盾"],"+3 chatarra":["+3 scrap","+3 废料"],"+COMBUSTIBLE":["+FUEL","+燃料"],"+{0} chatarra":["+{0} scrap","+{0} 废料"],"-1 carga de energía":["-1 energy charge","-1 能量"],"20 s sin armas y sin fallar: +1 carga":["20 s, no weapons, no hits: +1 charge","无武器坚持20秒不被击中：+1 能量"],"ABANDONAR":["QUIT LEVEL","放弃"],"ACERCA DE":["ABOUT","关于"],"AGUJERO NEGRO":["BLACK HOLE","黑洞"],"AHORA NO":["NOT NOW","以后再说"],"AL LÍMITE x{0}":["CLOSE CALL x{0}","极限闪避 x{0}"],"ARMAS":["WEAPONS","武器"],"AVENTURA":["ADVENTURE","冒险"],"AVENTURA: 100 niveles en 20 mundos. Cada uno es un poco más difícil que el anterior, del 1 al 100.":["ADVENTURE: 100 levels across 20 worlds. Each one is a bit harder than the last, from 1 to 100.","冒险：20 个世界共 100 关，从第 1 关到第 100 关难度逐步提升。"],"AVENTURA: Top 3 de cada nivel (NORMAL y EXPERTO) con puntos, tiempo y golpes. A igualdad de puntos gana el más rápido.":["ADVENTURE: Top 3 for each level (NORMAL and EXPERT) with points, time and hits. On equal points, the fastest wins.","冒险：每关前 3 名（普通和专家），记录分数、时间和被击中次数。分数相同时，用时短者胜。"],"Abandonar cuesta 1 carga":["Quitting costs 1 charge","放弃会消耗 1 能量"],"Abanico de 3":["3-way spread","三向散射"],"Actualiza el servidor (Code.gs)":["Update the server (Code.gs)","请更新服务器 (Code.gs)"],"Aguanta {0} s sin recibir ni un golpe":["Last {0} s without taking a single hit","坚持 {0} 秒不被击中"],"Agujero Negro":["Black Hole","黑洞"],"Agujero negro: su gravedad atrae tu nave y los meteoritos. Si tocas el centro pierdes un escudo.":["Black hole: its gravity pulls your ship and the meteors in. Touch the center and you lose a shield.","黑洞：引力会吸引你的飞船和陨石。碰到中心会失去一个护盾。"],"Anillos de Hielo":["Ice Rings","冰环"],"Aparecen más power-ups":["More power-ups appear","出现更多道具"],"Arcade espacial: esquiva meteoritos, rayos y enemigos, dispara, recoge power-ups, mejora tu nave en el taller y supera los 100 niveles de la Aventura o llega lo más lejos posible en el Modo libre.":["Space arcade: dodge meteors, lasers and enemies, shoot, grab power-ups, upgrade your ship in the workshop and beat the 100 Adventure levels or go as far as you can in Endless mode.","太空街机：躲避陨石、激光和敌人，射击、收集道具，在工坊升级飞船，挑战冒险模式的 100 关，或在无尽模式中飞得越远越好。"],"Arcoíris":["Rainbow","彩虹"],"Arrastra el dedo por cualquier parte de la pantalla: la nave se mueve contigo, no hace falta tocarla.":["Drag your finger anywhere on the screen: the ship moves with you, no need to touch it.","在屏幕任意位置拖动手指，飞船会跟着移动，不必按住飞船。"],"Atrae power-ups y chatarra":["Attracts power-ups and scrap","吸引道具和废料"],"Atraviesa {0} portales en {1} s":["Fly through {0} portals in {1} s","{1} 秒内穿过 {0} 个传送门"],"Aventura NORMAL":["Adventure NORMAL","冒险 普通"],"Aún no hay resultados.":["No results yet.","还没有成绩。"],"Aún no hay récords en {0}":["No records yet in {0}","{0}还没有纪录"],"BLINDAJE":["ARMOR","装甲"],"BOMBA RECARGABLE":["RECHARGEABLE BOMB","充能炸弹"],"Blanco":["White","白色"],"Bloquea 1 golpe; recarga 40 / 30 / 20 s":["Blocks 1 hit; recharges in 40 / 30 / 20 s","抵挡 1 次攻击；40 / 30 / 20 秒充能"],"Bomba: limpia la pantalla; al jefe solo le quita vida (desde el mundo 5).":["Bomb: clears the screen; it only damages bosses (from world 5).","炸弹：清空屏幕；对首领只造成伤害（从世界 5 开始）。"],"Bonus de rapidez: en los niveles con tiempo y en los jefes, cuanto antes termines más puntos.":["Speed bonus: on timed levels and bosses, the sooner you finish the more points you get.","速度奖励：在限时关卡和首领关，完成越快得分越高。"],"Bonus intacto: si terminas un nivel sin recibir golpes.":["Flawless bonus: if you finish a level without being hit.","无伤奖励：通关时没有被击中。"],"Botón Atrás, botón de pausa o salir de la app: pausa.":["Back button, pause button or leaving the app: pause.","返回键、暂停按钮或离开应用：暂停。"],"Botón de bomba: recarga 90 / 70 / 50 s":["Bomb button: recharges in 90 / 70 / 50 s","炸弹按钮：90 / 70 / 50 秒充能"],"CADENCIA":["FIRE RATE","射速"],"CANCELAR":["CANCEL","取消"],"CARGAS (AVENTURA)":["CHARGES (ADVENTURE)","能量（冒险模式）"],"CARGUERO":["FREIGHTER","货船"],"CERRAR":["CLOSE","关闭"],"COMBO x{0}":["COMBO x{0}","连击 x{0}"],"COMBUSTIBLE":["FUEL","燃料"],"COMBUSTIBLE {0} %":["FUEL {0} %","燃料 {0} %"],"CONTINUAR":["CONTINUE","继续"],"CONTROLES":["CONTROLS","操作"],"Cada jefe nuevo derrotado: 30 minutos de turbo con cargas infinitas.":["Every new boss defeated: 30 minutes of turbo with unlimited charges.","每击败一个新首领：30 分钟涡轮，无限能量。"],"Cada vez que fallas un nivel pierdes 1 carga. Ganar no gasta cargas.":["Each time you fail a level you lose 1 charge. Winning costs nothing.","每次关卡失败扣 1 能量。获胜不消耗能量。"],"Cargando clasificación…":["Loading leaderboard…","正在加载排行榜…"],"Cargando…":["Loading…","加载中…"],"Cargas llenas":["Charges full","能量已满"],"Cazas blindados en formación que bajan en picado":["Armored fighters in formation that dive at you","编队俯冲的装甲战机"],"Cañones extra (nivel 2: en cada ráfaga)":["Extra cannons (level 2: on every volley)","额外炮管（2 级：每轮齐射）"],"Cementerio de Naves":["Ship Graveyard","飞船墓地"],"Chatarra: +3 para gastar en el TALLER. ¡Escasea: aprovéchala!":["Scrap: +3 to spend in the WORKSHOP. It's scarce, so make the most of it!","废料：+3，可在工坊使用。很稀少，好好利用！"],"Cian":["Cyan","青色"],"Cinturón de Asteroides":["Asteroid Belt","小行星带"],"Clasificación online":["Online leaderboard","在线排行榜"],"Clasificación online compartida":["Shared online leaderboard","共享在线排行榜"],"Clasificación online no configurada (rueda)":["Online leaderboard not set up (gear)","在线排行榜未配置（齿轮）"],"Cofre diario: +{0} chatarra y +1 carga (día {1})":["Daily chest: +{0} scrap and +1 charge (day {1})","每日宝箱：+{0} 废料、+1 能量（第 {1} 天）"],"Cofre diario: chatarra y 1 carga; si entras días seguidos, más chatarra.":["Daily chest: scrap and 1 charge; log in on consecutive days for more scrap.","每日宝箱：废料和 1 点能量；连续登录可得更多废料。"],"Colaboradores: Diego.":["Contributors: Diego.","合作者：Diego。"],"Colmena Roja":["Red Hive","红色蜂巢"],"Combustible: se gasta solo; recoge las celdas verdes para no quedarte a cero antes de la meta.":["Fuel: it drains by itself; collect the green cells so you don't run dry before the finish.","燃料：会自动消耗；收集绿色能量块，别在到达终点前耗尽。"],"Comprobando récord del nivel…":["Checking level record…","正在检查关卡纪录…"],"Con BOMBA RECARGABLE: pulsa el botón de la esquina inferior izquierda (o la tecla B).":["With RECHARGEABLE BOMB: press the button in the bottom-left corner (or the B key).","拥有充能炸弹时：按左下角的按钮（或 B 键）。"],"Con BOMBA RECARGABLE: pulsa el botón de la esquina inferior izquierda.":["With RECHARGEABLE BOMB: press the button in the bottom-left corner.","拥有充能炸弹时：按左下角的按钮。"],"Con ESQUIVA RÁPIDA: toca dos veces seguidas (o Mayús en el ordenador) para dar un impulso invulnerable.":["With QUICK DODGE: double tap (or Shift on a computer) for an invulnerable dash.","拥有快速闪避时：连点两下（电脑上按 Shift）即可无敌冲刺。"],"Con ESQUIVA RÁPIDA: toca dos veces seguidas para dar un impulso invulnerable.":["With QUICK DODGE: double tap for an invulnerable dash.","拥有快速闪避时：连点两下即可无敌冲刺。"],"Consigue chatarra derribando enemigos y superando niveles":["Earn scrap by shooting enemies and clearing levels","击落敌人、通过关卡即可获得废料"],"Consigue {0} estrellas para desbloquearla":["Get {0} stars to unlock it","获得 {0} 颗星后解锁"],"Creado por Juampa.":["Created by Juampa.","由 Juampa 制作。"],"Cruza el laberinto de las arañas":["Cross the spider maze","穿越蜘蛛迷宫"],"Cruza el laberinto sin chocar":["Cross the maze without crashing","穿越迷宫不要撞墙"],"Cruza la nebulosa oscura {0} s":["Cross the dark nebula for {0} s","穿越暗星云 {0} 秒"],"CÁMARA LENTA":["SLOW MOTION","慢动作"],"CÓMO JUGAR":["HOW TO PLAY","玩法说明"],"Cámara lenta: 5 s con todo a cámara lenta (desde el mundo 2).":["Slow motion: 5 s of everything in slow motion (from world 2).","慢动作：所有东西变慢 5 秒（从世界 2 开始）。"],"DEFENSA":["DEFENSE","防御"],"DESTRUYE":["DESTROY","摧毁"],"DIFÍCIL":["HARD","困难"],"DISPARO DOBLE":["DOUBLE SHOT","双发射击"],"DRON":["DRONE","无人机"],"DURACIÓN":["DURATION","持续时间"],"Derriba al fugitivo en {0} s":["Shoot down the fugitive in {0} s","{0} 秒内击落逃亡者"],"Derrota a {0}":["Defeat {0}","击败 {0}"],"Desliza hacia arriba para ver más":["Swipe up to see more","向上滑动查看更多"],"Destruye la nave nodriza":["Destroy the mothership","摧毁母舰"],"Destruye {0} escuadrones en {1} s":["Destroy {0} squadrons in {1} s","{1} 秒内摧毁 {0} 个中队"],"Destruye {0} objetivos en {1} s":["Destroy {0} targets in {1} s","{1} 秒内摧毁 {0} 个目标"],"Destruye: derriba los objetivos antes de que acabe el tiempo.":["Destroy: shoot down the targets before time runs out.","摧毁：在时间结束前击落目标。"],"Difícil":["Hard","困难"],"Dirección de la clasificación compartida (aplicación web de Google Apps Script, termina en /exec). Todos los jugadores comparten el mismo Top 10.":["Shared leaderboard address (Google Apps Script web app, ends in /exec). All players share the same Top 10.","共享排行榜地址（Google Apps Script 网页应用，以 /exec 结尾）。所有玩家共享同一个前 10 名。"],"Dirección de la clasificación online (aplicación web de Google Apps Script). Todos los jugadores comparten el mismo Top 10.":["Online leaderboard address (Google Apps Script web app). All players share the same Top 10.","在线排行榜地址（Google Apps Script 网页应用）。所有玩家共享同一个前 10 名。"],"Dispara un 10 % más rápido por nivel":["Fires 10 % faster per level","每级射速 +10%"],"Disparo equilibrado":["Balanced fire","均衡射击"],"Doble cañón":["Twin cannon","双联炮"],"ENEMIGOS":["ENEMIES","敌人"],"EQUIPADA":["EQUIPPED","已装备"],"EQUIPAR":["EQUIP","装备"],"ESCOLTA":["ESCORT","护航"],"ESCUADRÓN":["SQUADRON","中队"],"ESCUADRÓN {0}/{1}":["SQUADRON {0}/{1}","中队 {0}/{1}"],"ESCUDO":["SHIELD","护盾"],"ESCUDO ABSORBENTE":["ABSORB SHIELD","吸收护盾"],"ESCUDOS EXTRA":["EXTRA SHIELDS","额外护盾"],"ESQUIVA RÁPIDA":["QUICK DODGE","快速闪避"],"ESTELA":["TRAIL","尾迹"],"ESTRELLAS":["STARS","星星"],"EVOLUCIÓN":["EVOLUTION","进化"],"EXPERTO":["EXPERT","专家"],"EXPERTO: al superar el nivel 100 se desbloquea. Los mismos niveles, más rápidos y con un escudo menos, con estrellas propias y chatarra x1,5.":["EXPERT: unlocks after you beat level 100. The same levels, faster and with one shield less, with their own stars and scrap x1.5.","专家：通过第 100 关后解锁。同样的关卡，速度更快、少一个护盾，有独立的星星，废料 x1.5。"],"EXPERTO: más difícil · chatarra x1,5":["EXPERT: harder · scrap x1.5","专家：更难 · 废料 x1.5"],"EXPERTO: supera el nivel {0} para desbloquearlo":["EXPERT: beat level {0} to unlock it","专家：通过第 {0} 关后解锁"],"EXTRAS":["EXTRAS","额外"],"El Núcleo":["The Core","核心"],"El Origen":["The Origin","起源"],"Empiezas con escudo (4/7/10 s)":["Start with a shield (4/7/10 s)","开局获得护盾（4/7/10 秒）"],"En la pausa (modo libre y aventura) puedes entrar al TALLER, mejorar la nave y volver a la partida donde la dejaste. También al terminar un nivel, superado o no.":["While paused (endless and adventure) you can enter the WORKSHOP, upgrade your ship and return to the game where you left it. You can also do it when a level ends, cleared or not.","暂停时（无尽和冒险模式）可以进入工坊升级飞船，然后回到原来的进度。关卡结束时（无论成功与否）也可以进入。"],"Enviando a la clasificación online…":["Sending to the online leaderboard…","正在上传到在线排行榜…"],"Equípala en el TALLER":["Equip it in the WORKSHOP","去工坊装备它"],"Escapa del agujero negro {0} s":["Escape the black hole for {0} s","逃离黑洞 {0} 秒"],"Escolta al carguero {0} s":["Escort the freighter for {0} s","护送货船 {0} 秒"],"Escolta: protege al carguero aliado (barra verde) de meteoritos, enemigos y disparos hasta que acabe el tiempo. Las barreras y los láseres no le hacen daño.":["Escort: protect the allied freighter (green bar) from meteors, enemies and fire until time runs out. Barriers and lasers don't harm it.","护航：保护盟友货船（绿色血条）免受陨石、敌人和火力攻击，直到时间结束。障碍物和激光不会伤害它。"],"Escuadrón: oleadas de cazas alienígenas blindados (aguantan varios impactos; la barra indica su blindaje) que atacan en formación, bajan en picado y disparan. Derribarlos en picado vale el doble. Cuanto más armamento tengas, más blindaje traen.":["Squadron: waves of armored alien fighters (they take several hits; the bar shows their armor) that attack in formation, dive and shoot. Downing them mid-dive is worth double. The more weaponry you have, the more armor they bring.","中队：一波波装甲外星战机（需要多次命中，血条显示装甲）编队进攻、俯冲并射击。在俯冲时击落得分翻倍。你的武器越强，它们的装甲越厚。"],"Escudo: 8 s sin recibir daño.":["Shield: 8 s without taking damage.","护盾：8 秒内不受伤害。"],"Estela {0} desbloqueada":["{0} trail unlocked","{0}尾迹已解锁"],"Estela {0} equipada":["{0} trail equipped","已装备{0}尾迹"],"Estrella: puntos extra (y cuenta para los niveles de estrellas).":["Star: extra points (and it counts for star levels).","星星：额外得分（星星关卡也会计数）。"],"Estrellas: recoge las estrellas pedidas a tiempo.":["Stars: collect the required stars in time.","星星：按时收集指定数量的星星。"],"FECHA":["DATE","日期"],"FLECHA":["ARROW","飞箭"],"FUGITIVO":["FUGITIVE","逃亡者"],"Fantasma":["Ghost","幽灵"],"Forja Estelar":["Star Forge","星辰熔炉"],"Fuego":["Fire","火焰"],"FÁCIL":["EASY","简单"],"FÉNIX":["PHOENIX","凤凰"],"Fácil":["Easy","简单"],"GAME OVER":["GAME OVER","游戏结束"],"GUARDAR":["SAVE","保存"],"Gana 3 niveles seguidos y consigues 1 carga extra (sobrecarga, hasta 9).":["Win 3 levels in a row for 1 extra charge (overcharge, up to 9).","连胜 3 关获得 1 点额外能量（超载，最多 9 点）。"],"Gana hasta 3 estrellas por nivel: una por cada escudo que te quede al terminar.":["Earn up to 3 stars per level: one for each shield you have left at the end.","每关最多 3 颗星：结束时每剩一个护盾得一颗星。"],"Gráficos y sonidos generados por código, sin imágenes ni música de terceros.":["Graphics and sounds generated in code, with no third-party images or music.","图像和音效均由代码生成，未使用第三方图片或音乐。"],"Guardado en este dispositivo (puesto #{0})":["Saved on this device (rank #{0})","已保存在本设备（第 {0} 名）"],"Guardado para enviarlo cuando configures el servidor":["Saved; it will be sent once the server is set up","已保存，配置服务器后上传"],"Guardando…":["Saving…","保存中…"],"Guardar resultado":["Save result","保存成绩"],"HALCÓN":["FALCON","猎鹰"],"Horizonte Final":["Final Horizon","终极地平线"],"IMÁN":["MAGNET","磁铁"],"INTACTO":["FLAWLESS","无伤"],"JUGADOR":["PLAYER","玩家"],"JUGAR":["PLAY","开始"],"LABERINTO":["MAZE","迷宫"],"LABERINTO {0} %":["MAZE {0} %","迷宫 {0} %"],"LENTO":["SLOW","慢速"],"LIBRE":["ENDLESS","无尽"],"LIBRE · NIVEL {0}":["ENDLESS · LEVEL {0}","无尽 · 第 {0} 级"],"LLENO":["FULL","已满"],"La Fortaleza":["The Fortress","要塞"],"La clasificación es online y compartida entre Android e iPhone. Tu nombre se pide la primera vez.":["The leaderboard is online and shared between Android and iPhone. You're asked for your name the first time.","排行榜在线，安卓和 iPhone 共享。第一次会询问你的名字。"],"La energía se gasta sola · recoge celdas verdes":["Energy drains by itself · collect green cells","能量会自动消耗 · 收集绿色能量块"],"La nave dispara sola.":["The ship fires on its own.","飞船会自动射击。"],"Laberinto Cuántico":["Quantum Maze","量子迷宫"],"Laberinto: cruza los pasillos (rectos, en diagonal y con giros) sin chocar; cada choque te quita un escudo. Sin armas, salvo desde el nivel 41, donde hay arañas galácticas que disparan.":["Maze: get through the corridors (straight, diagonal and twisting) without crashing; each crash costs a shield. No weapons, except from level 41, where galactic spiders shoot at you.","迷宫：穿过笔直、斜向和转弯的通道，不要撞墙；每撞一次失去一个护盾。没有武器，但从第 41 关起会出现会射击的银河蜘蛛，届时可以射击。"],"Llega a la meta sin agotar el combustible ({0} s)":["Reach the finish before your fuel runs out ({0} s)","燃料耗尽前到达终点（{0} 秒）"],"Llegaste al 80 %: ¡no pierdes carga!":["You reached 80 %: no charge lost!","完成了 80%：不扣能量！"],"Lluvia de Cometas":["Comet Shower","彗星雨"],"Los disparos atraviesan 1/2 objetivos":["Shots pierce 1/2 targets","子弹可穿透 1/2 个目标"],"Los disparos enemigos las rompen: 3 rotas y fallas":["Enemy fire breaks them: lose 3 and you fail","敌人火力会击毁它们：损毁 3 个即失败"],"Los power-ups duran +25 % por nivel":["Power-ups last +25 % per level","道具持续时间每级 +25%"],"LÁSER PERFORANTE":["PIERCING LASER","穿透激光"],"Láseres: primero avisan con una línea de puntos y un triángulo con «!» y luego cae el rayo. Su color cambia según el mundo. ¡Apártate!":["Lasers: first they warn you with a dotted line and a triangle with «!», then the beam strikes. Their color changes with the world. Get out of the way!","激光：先出现虚线和带“!”的三角形警告，然后光束落下。颜色随世界变化。快躲开！"],"MAPA":["MAP","地图"],"MEJORAS":["UPGRADES","升级"],"MEJORAS: gasta chatarra en MOTOR (agilidad, esquiva rápida), ARMAS (cadencia, potencia, disparo doble, láser perforante, misiles), DEFENSA (blindaje, escudos extra, regeneración, escudo absorbente) y EXTRAS (imán, suerte, duración, dron, bomba recargable).":["UPGRADES: spend scrap on ENGINE (agility, quick dodge), WEAPONS (fire rate, power, double shot, piercing laser, missiles), DEFENSE (armor, extra shields, regeneration, absorb shield) and EXTRAS (magnet, luck, duration, drone, rechargeable bomb).","升级：用废料升级引擎（灵活性、快速闪避）、武器（射速、威力、双发射击、穿透激光、导弹）、防御（装甲、额外护盾、再生、吸收护盾）和额外（磁铁、幸运、持续时间、无人机、充能炸弹）。"],"MENÚ":["MENU","菜单"],"MENÚ guarda la partida para continuarla después":["MENU saves the game so you can continue later","返回菜单会保存游戏，之后可继续"],"MISILES":["MISSILES","导弹"],"MODO AVENTURA":["ADVENTURE MODE","冒险模式"],"MODO LIBRE":["ENDLESS MODE","无尽模式"],"MODO LIBRE · NIVEL {0} · {1} DERRIBOS":["ENDLESS MODE · LEVEL {0} · {1} KILLS","无尽模式 · 第 {0} 级 · 击落 {1}"],"MODO LIBRE: Top 10.":["ENDLESS MODE: Top 10.","无尽模式：前 10 名。"],"MODO LIBRE: partida sin fin. Empieza tranquila y la dificultad sube sola cada 20 segundos. Aguanta todo lo que puedas.":["ENDLESS MODE: a game with no end. It starts calm and the difficulty rises every 20 seconds. Last as long as you can.","无尽模式：没有终点。开始很轻松，每 20 秒难度自动提升。坚持得越久越好。"],"MODO TURBO: 30 min de cargas infinitas":["TURBO MODE: 30 min of unlimited charges","涡轮模式：30 分钟无限能量"],"MODOS DE JUEGO":["GAME MODES","游戏模式"],"MOTOR":["ENGINE","引擎"],"MUNDO {0} · {1}":["WORLD {0} · {1}","世界 {0} · {1}"],"Magenta":["Magenta","品红"],"Mar de Cristal":["Crystal Sea","水晶之海"],"Mejora la nave y sigue jugando":["Upgrade your ship and keep playing","升级飞船后继续游戏"],"Meteoritos: las rocas grandes se rompen en trozos. Destruye la roca y todos sus trozos para ganar un bonus.":["Meteors: big rocks break into pieces. Destroy the rock and all its pieces for a bonus.","陨石：大陨石会碎成小块。摧毁整块陨石及其所有碎块可获得奖励。"],"Misil teledirigido cada 6 / 4,5 / 3 s":["Homing missile every 6 / 4.5 / 3 s","每 6 / 4.5 / 3 秒发射追踪导弹"],"Modo EXPERTO desbloqueado":["EXPERT mode unlocked","专家模式已解锁"],"Modo libre: cada 3 niveles llega un escuadrón alienígena.":["Endless mode: an alien squadron arrives every 3 levels.","无尽模式：每 3 级会来一支外星中队。"],"Modo libre: mejora al subir":["Endless mode: upgrades as you level up","无尽模式：升级时进化"],"Mundo {0} · {1}":["World {0} · {1}","世界 {0} · {1}"],"Muros, pinchos y cazadores que te persiguen.":["Walls, spikes and hunters that chase you.","墙壁、尖刺和追踪你的猎手。"],"MÁX":["MAX","满级"],"Más Allá":["Beyond","彼岸"],"NAVE":["SHIP","飞船"],"NAVE MEJORADA":["SHIP UPGRADED","飞船已升级"],"NAVES: nuevas al superar los niveles 5, 15, 30 y 50. Pinturas y estelas con estrellas o chatarra.":["SHIPS: new ones after levels 5, 15, 30 and 50. Paints and trails with stars or scrap.","飞船：通过第 5、15、30、50 关解锁新飞船。涂装和尾迹用星星或废料解锁。"],"NEBULOSA":["NEBULA","星云"],"NIVEL FALLIDO":["LEVEL FAILED","关卡失败"],"NIVEL {0}":["LEVEL {0}","第 {0} 关"],"NODRIZA":["MOTHERSHIP","母舰"],"NOMBRE":["NAME","名字"],"NORMAL":["NORMAL","普通"],"NUEVA PARTIDA":["NEW GAME","新游戏"],"NV":["LV","关"],"Naranja":["Orange","橙色"],"Nave más ágil: +12 % por nivel":["More agile ship: +12 % per level","飞船更灵活：每级 +12%"],"Nave nodriza: destruye sus torretas; entonces su núcleo queda expuesto y puedes destruirlo.":["Mothership: destroy its turrets; then its core is exposed and you can destroy it.","母舰：摧毁它的炮塔后核心会暴露，然后就能摧毁它。"],"Naves enemigas que te disparan; sus disparos cambian (rectos, en onda, en ráfaga) al avanzar.":["Enemy ships that shoot at you; their shots change (straight, wavy, bursts) as you progress.","会向你射击的敌舰；随着推进，它们的子弹会变化（直线、波浪、连发）。"],"Nebulosa Rosa":["Pink Nebula","粉色星云"],"Nebulosa oscura: solo ves alrededor de tu nave; los disparos enemigos sí brillan.":["Dark nebula: you only see around your ship; enemy fire still glows.","暗星云：只能看到飞船周围；敌人的子弹仍会发光。"],"Nivel sin armas: solo esquiva":["No-weapons level: just dodge","无武器关卡：只能躲避"],"Nivel {0}":["Level {0}","第 {0} 关"],"Nivel {0} · {1} pts · {2} vida":["Level {0} · {1} pts · {2} life","第 {0} 级 · {1} 分 · {2} 条命"],"Nivel {0} · {1} pts · {2} vidas":["Level {0} · {1} pts · {2} lives","第 {0} 级 · {1} 分 · {2} 条命"],"Nombre":["Name","名字"],"Normal":["Normal","普通"],"Nueva nave: {0}":["New ship: {0}","新飞船：{0}"],"Nuevo reto de recarga en {0}":["New recharge challenge in {0}","{0} 后可再次挑战充能"],"OBJETIVOS DE LOS NIVELES":["LEVEL GOALS","关卡目标"],"OLEADA {0}":["WAVE {0}","第 {0} 波"],"Oro":["Gold","金色"],"PARTIDA GUARDADA":["SAVED GAME","已保存的游戏"],"PAUSA":["PAUSED","暂停"],"PELIGROS":["HAZARDS","危险"],"PERSECUCIÓN":["CHASE","追击"],"PINTURA":["PAINT","涂装"],"PORTALES":["PORTALS","传送门"],"POTENCIA":["POWER","威力"],"POWER-UPS":["POWER-UPS","道具"],"PROTECTOR":["GUARDIAN","守护者"],"PROTECTOR GALÁCTICO":["GALACTIC GUARDIAN","银河守护者"],"PUNTOS":["POINTS","分数"],"PUNTOS Y RÉCORDS":["POINTS AND RECORDS","分数与纪录"],"Para pausar, toca el botón de pausa, sal de la app o pulsa Esc en el ordenador.":["To pause, tap the pause button, leave the app or press Esc on a computer.","暂停方法：点击暂停按钮、离开应用，或在电脑上按 Esc。"],"Partida guardada: MODO LIBRE para continuar":["Game saved: ENDLESS MODE to continue","游戏已保存：进入无尽模式继续"],"Pasa por el centro de los anillos":["Fly through the center of the rings","从光环中心穿过"],"Perfecto: aguanta sin recibir ni un golpe. Te protegen el blindaje, el escudo absorbente, el power-up de escudo y tus ESCUDOS EXTRA (cada uno para un golpe).":["Perfect: last without taking a single hit. Your armor, absorb shield, shield power-up and EXTRA SHIELDS (each blocks one hit) protect you.","完美：坚持不被击中。装甲、吸收护盾、护盾道具和额外护盾（每个可挡一次）会保护你。"],"Persecución: derriba a la nave fugitiva antes de que escape. Huye en zigzag y suelta minas.":["Chase: shoot down the fugitive ship before it escapes. It zigzags away and drops mines.","追击：在逃亡飞船逃走前击落它。它会之字形逃跑并布雷。"],"Pilota tu nave por el espacio entre meteoritos, rayos y enemigos. Esquiva, dispara, recoge power-ups, mejora tu nave en el taller y llega lo más lejos posible.":["Fly your ship through space among meteors, lasers and enemies. Dodge, shoot, grab power-ups, upgrade your ship in the workshop and get as far as you can.","驾驶飞船穿越陨石、激光和敌人。躲避、射击、收集道具，在工坊升级飞船，飞得越远越好。"],"Pintura {0} desbloqueada":["{0} paint unlocked","{0}涂装已解锁"],"Pintura {0} equipada":["{0} paint equipped","已装备{0}涂装"],"Plasma":["Plasma","等离子"],"Portales: atraviesa los portales a tiempo.":["Portals: fly through the portals in time.","传送门：按时穿过传送门。"],"Primera vez: +{0} a +{1} chatarra · bonus si no te dan":["First time: +{0} to +{1} scrap · bonus if not hit","首次通关：+{0} 到 +{1} 废料 · 无伤有奖励"],"Primera vez: +{0} a +{1} chatarra · ¡bonus por rapidez!":["First time: +{0} to +{1} scrap · speed bonus!","首次通关：+{0} 到 +{1} 废料 · 速度奖励！"],"Protector Galáctico del mundo {0}":["Galactic Guardian of world {0}","世界 {0} 的银河守护者"],"Protector Galáctico: el último nivel de cada mundo. Cada uno es una criatura distinta, con sus propios ataques y movimientos, y son más duros cuanto más avanzas.":["Galactic Guardian: the last level of each world. Each one is a different creature with its own attacks and moves, and they get tougher the further you go.","银河守护者：每个世界的最后一关。每个都是不同的生物，有自己的攻击和移动方式，越往后越强。"],"Protege al carguero aliado":["Protect the allied freighter","保护盟友货船"],"Próximo reto en {0}":["Next challenge in {0}","下次挑战：{0}"],"Que no destruyan al carguero aliado":["Don't let them destroy the allied freighter","别让盟友货船被摧毁"],"RECARGA":["RECHARGE","充能"],"REGENERA":["REGEN","再生"],"REGENERACIÓN":["REGENERATION","再生"],"REINTENTAR":["RETRY","重试"],"RESCATE":["RESCUE","救援"],"RESCATE {0}/{1}":["RESCUE {0}/{1}","救援 {0}/{1}"],"RESCATE {0}/{1} · ROTAS {2}/3":["RESCUE {0}/{1} · LOST {2}/3","救援 {0}/{1} · 损毁 {2}/3"],"RETO DE RECARGA":["RECHARGE CHALLENGE","充能挑战"],"Recoge las celdas verdes":["Collect the green cells","收集绿色能量块"],"Recoge las cápsulas tocándolas":["Collect the pods by touching them","触碰逃生舱即可救援"],"Recoge {0} estrellas en {1} s":["Collect {0} stars in {1} s","{1} 秒内收集 {0} 颗星"],"Recupera 1 escudo cada 60 / 45 / 30 s":["Recover 1 shield every 60 / 45 / 30 s","每 60 / 45 / 30 秒恢复 1 护盾"],"Rescata {0} cápsulas en {1} s":["Rescue {0} pods in {1} s","{1} 秒内救援 {0} 个逃生舱"],"Rescate: recoge las cápsulas con supervivientes tocándolas. Tus disparos las atraviesan, pero los disparos enemigos las rompen: si se rompen 3, fallas.":["Rescue: collect the pods with survivors by touching them. Your shots pass through them, but enemy fire breaks them: if 3 break, you fail.","救援：触碰载有幸存者的逃生舱来救援。你的子弹会穿过它们，但敌人火力会击毁它们：损毁 3 个即失败。"],"Reto de recarga: aguanta 20 s sin golpes para recuperar cargas.":["Recharge challenge: last 20 s without being hit to recover charges.","充能挑战：坚持 20 秒不被击中即可恢复能量。"],"Rojo":["Red","红色"],"RÉCORD {0}":["BEST {0}","纪录 {0}"],"RÉCORDS":["RECORDS","排行榜"],"Ráfaga rápida":["Rapid burst","快速连射"],"Récord: actualiza el servidor (Code.gs)":["Record: update the server (Code.gs)","纪录：请更新服务器 (Code.gs)"],"Récord: cargando…":["Record: loading…","纪录：加载中…"],"Récord: nadie todavía, ¡sé el primero!":["Record: nobody yet, be the first!","纪录：还没有人，成为第一个！"],"Récord: {0} · {1} · {2}":["Record: {0} · {1} · {2}","纪录：{0} · {1} · {2}"],"Récords de este dispositivo":["Records on this device","本设备纪录"],"Récords de este dispositivo · rueda: online":["Records on this device · gear: online","本设备纪录 · 齿轮：在线"],"Récords por nivel":["Level records","关卡纪录"],"SALIR":["EXIT","退出"],"SIGUIENTE":["NEXT","下一关"],"SIN ARMAS":["NO WEAPONS","无武器"],"SIN CARGAS":["NO CHARGES","没有能量"],"SOBREVIVE":["SURVIVE","生存"],"SUERTE":["LUCK","幸运"],"Servidor antiguo: actualiza Code.gs (v3.0)":["Old server: update Code.gs (v3.0)","服务器版本过旧：请更新 Code.gs (v3.0)"],"Si fallas pierdes 1 carga (salvo si llegas al 80 %)":["Fail and you lose 1 charge (unless you reach 80 %)","失败会扣 1 能量（达到 80% 除外）"],"Sin armas · cada choque con la pared: -1 escudo":["No weapons · each wall hit: -1 shield","无武器 · 每次撞墙：-1 护盾"],"Sin armas: solo esquivar":["No weapons: just dodge","无武器：只能躲避"],"Sin cargas de energía":["No energy charges","没有能量了"],"Sin cargas: espera o prueba el reto de recarga":["No charges: wait or try the recharge challenge","没有能量：请等待或尝试充能挑战"],"Sin conexión con la clasificación online":["No connection to the online leaderboard","无法连接在线排行榜"],"Sin conexión: el récord se enviará luego":["Offline: the record will be sent later","离线：纪录稍后上传"],"Sin conexión: mostrando récords de este dispositivo":["Offline: showing records on this device","离线：显示本设备纪录"],"Sin conexión: se enviará más tarde":["Offline: it will be sent later","离线：稍后上传"],"Sin datos":["No data","无数据"],"Sin golpes: bonus de puntos":["No hits: bonus points","无伤：额外加分"],"Sin servidor de récords":["No records server","没有纪录服务器"],"Sobrevive {0} segundos":["Survive {0} seconds","生存 {0} 秒"],"Sobrevive: aguanta el tiempo indicado.":["Survive: last for the time shown.","生存：坚持到规定时间。"],"Solo verás lo que tengas cerca":["You'll only see what's close to you","只能看到身边的东西"],"Solo ves lo que tienes cerca":["You only see what's close to you","只能看到身边的东西"],"Su gravedad te atrae":["Its gravity pulls you in","引力会把你吸过去"],"Su gravedad te atrae · no toques el centro":["Its gravity pulls you in · don't touch the center","引力会把你吸过去 · 别碰中心"],"Suelta minas al huir · si se acaba el tiempo, escapa":["It drops mines as it flees · if time runs out, it escapes","逃跑时会布雷 · 时间耗尽它就逃走了"],"Supera el nivel {0} para desbloquearla":["Beat level {0} to unlock it","通过第 {0} 关后解锁"],"Supera el nivel {0} para desbloquearlo":["Beat level {0} to unlock it","通过第 {0} 关后解锁"],"Supernova":["Supernova","超新星"],"TALLER":["WORKSHOP","工坊"],"TITÁN":["TITAN","泰坦"],"TOP 10 · la dificultad sube sola":["TOP 10 · difficulty keeps rising","前 10 名 · 难度自动提升"],"TORRETAS {0}/{1}":["TURRETS {0}/{1}","炮塔 {0}/{1}"],"TOTAL {0}":["TOTAL {0}","总分 {0}"],"TRIPLE":["TRIPLE","三连"],"TRIPLE DISPARO":["TRIPLE SHOT","三连射"],"TURBO activo: fallar no cuesta cargas":["TURBO on: failing costs no charges","涡轮生效：失败不扣能量"],"TURBO: cargas infinitas {0}":["TURBO: unlimited charges {0}","涡轮：无限能量 {0}"],"TURBO: no pierdes carga":["TURBO: no charge lost","涡轮：不扣能量"],"Te faltan {0} de chatarra":["You need {0} more scrap","还差 {0} 废料"],"Termina antes para sumar bonus de rapidez":["Finish sooner for a speed bonus","越快完成，速度奖励越高"],"Tienes hasta 5 y se recupera 1 cada 20 minutos.":["You hold up to 5, and 1 recharges every 20 minutes.","最多 5 点，每 20 分钟恢复 1 点。"],"Toca 2 veces: impulso invulnerable (8/6/4 s)":["Double tap: invulnerable dash (8/6/4 s)","双击：无敌冲刺（8/6/4 秒）"],"Toca para continuar":["Tap to continue","点击继续"],"Toca para empezar":["Tap to start","点击开始"],"Toca para jugar":["Tap to play","点击开始"],"Todos los derechos reservados":["All rights reserved","保留所有权利"],"Tormenta Solar":["Solar Storm","太阳风暴"],"Tormenta de Rayos":["Lightning Storm","雷暴"],"Torretas primero, luego el núcleo":["Turrets first, then the core","先打炮塔，再打核心"],"Triple disparo: 8 s de disparo potenciado (desde el mundo 3).":["Triple shot: 8 s of boosted fire (from world 3).","三连射：8 秒强化射击（从世界 3 开始）。"],"Trono del Caos":["Throne of Chaos","混沌王座"],"Tu nombre":["Your name","你的名字"],"Tu progreso se guarda solo en este dispositivo. A la tabla de récords online solo se envían el nombre que elijas y tus puntuaciones.":["Your progress is saved only on this device. Only the name you choose and your scores are sent to the online leaderboard.","你的进度只保存在本设备上。只有你选择的名字和分数会上传到在线排行榜。"],"Tóxica":["Toxic","剧毒"],"URL del servidor":["Server URL","服务器地址"],"Un dron dispara contigo":["A drone fires alongside you","无人机与你一起射击"],"Un golpe y fuera · tus {0} escudos extra paran golpes":["One hit and you're out · your {0} extra shields block hits","一击即败 · 你的 {0} 个额外护盾可抵挡攻击"],"Un solo golpe y fuera":["One hit and you're out","一击即败"],"VOLVER":["BACK","返回"],"Vacío Silencioso":["Silent Void","寂静虚空"],"Verde neón":["Neon green","霓虹绿"],"Versión {0}":["Version {0}","版本 {0}"],"abanico pesado":["heavy spread","重型散射"],"disparo equilibrado":["balanced fire","均衡射击"],"doble cañón":["twin cannon","双联炮"],"mejora al subir de nivel":["upgrades as you level up","升级时进化"],"modo libre":["endless mode","无尽模式"],"ráfaga rápida":["rapid burst","快速连射"],"{0} % del objetivo":["{0} % of the goal","目标完成 {0} %"],"{0} chatarra":["{0} scrap","{0} 废料"],"{0} derribos":["{0} kills","击落 {0}"],"{0} equipada":["{0} equipped","已装备{0}"],"{0} escudos · estrellas = escudos que conserves":["{0} shields · stars = shields you keep","{0} 个护盾 · 星星 = 剩余护盾"],"{0} estrellas":["{0} stars","{0} 颗星"],"{0} mejorado a nivel {1}":["{0} upgraded to level {1}","{0}已升到 {1} 级"],"{0} pendiente(s) de enviar · {1}":["{0} waiting to send · {1}","{0} 个待发送 · {1}"],"{0} pts":["{0} pts","{0} 分"],"{0} puntos · nivel {1} · {2} derribos · {3}\nEscribe tu nombre:":["{0} points · level {1} · {2} kills · {3}\nEnter your name:","{0} 分 · 第 {1} 级 · 击落 {2} · {3}\n请输入你的名字："],"{0} resultado(s) pendiente(s) de subir · {1}":["{0} result(s) waiting to upload · {1}","{0} 个成绩待上传 · {1}"],"{0} torretas protegen el núcleo":["{0} turrets guard the core","{0} 座炮塔守护着核心"],"{0} ya está al máximo":["{0} is already maxed out","{0}已满级"],"{0} · {1} · estela {2}":["{0} · {1} · {2} trail","{0} · {1} · {2}尾迹"],"¡A JUGAR!":["LET'S PLAY!","开始吧！"],"¡ABSORBIDO!":["ABSORBED!","已吸收！"],"¡AGUJERO NEGRO!":["BLACK HOLE!","黑洞！"],"¡Arañas que disparan! · choque con la pared: -1 escudo":["Spiders that shoot! · wall hit: -1 shield","会射击的蜘蛛！· 撞墙：-1 护盾"],"¡BOOM!":["BOOM!","轰！"],"¡CARGA RECUPERADA!":["CHARGE RECOVERED!","能量已恢复！"],"¡CASI!":["SO CLOSE!","差一点！"],"¡COMBUSTIBLE!":["FUEL!","燃料！"],"¡CONTINÚA!":["KEEP GOING!","继续！"],"¡Casi! Si fallas con el 80 % del objetivo hecho, no pierdes la carga.":["So close! If you fail with 80 % of the goal done, you keep your charge.","差一点！完成 80% 目标再失败，不会扣能量。"],"¡CÁPSULA DESTRUIDA!":["POD DESTROYED!","逃生舱被毁！"],"¡Derríbalo antes de que escape!":["Shoot it down before it escapes!","在它逃走前击落它！"],"¡ESCOLTA!":["ESCORT!","护航！"],"¡ESCUADRÓN ALIENÍGENA!":["ALIEN SQUADRON!","外星中队！"],"¡ESCUADRÓN DESTRUIDO! +{0}":["SQUADRON DESTROYED! +{0}","中队已摧毁！+{0}"],"¡ESCUDO EXTRA! (quedan {0})":["EXTRA SHIELD! ({0} left)","额外护盾！（剩余 {0}）"],"¡ESCUDO!":["SHIELD!","护盾！"],"¡ESQUIVA!":["DODGE!","躲避！"],"¡El carguero ha sido destruido!":["The freighter has been destroyed!","货船被摧毁了！"],"¡El fugitivo ha escapado!":["The fugitive has escaped!","逃亡者逃走了！"],"¡Entras en el Top 10!":["You made the Top 10!","你进入了前 10 名！"],"¡FALLADO!":["FAILED!","失败！"],"¡LABERINTO!":["MAZE!","迷宫！"],"¡NAVE NODRIZA!":["MOTHERSHIP!","母舰！"],"¡NEBULOSA OSCURA!":["DARK NEBULA!","暗星云！"],"¡NIVEL SUPERADO!":["LEVEL CLEARED!","关卡通过！"],"¡NUEVO RÉCORD DEL NIVEL!":["NEW LEVEL RECORD!","关卡新纪录！"],"¡NUEVO RÉCORD EXPERTO!":["NEW EXPERT RECORD!","专家新纪录！"],"¡NUEVO RÉCORD!":["NEW RECORD!","新纪录！"],"¡NÚCLEO EXPUESTO!":["CORE EXPOSED!","核心暴露！"],"¡NÚCLEO!":["CORE!","核心！"],"¡PERSECUCIÓN!":["CHASE!","追击！"],"¡PODIO! {0}º del nivel":["PODIUM! #{0} on this level","登上领奖台！本关第 {0} 名"],"¡PODIO! {0}º del nivel (EXPERTO)":["PODIUM! #{0} on this level (EXPERT)","登上领奖台！本关第 {0} 名（专家）"],"¡POR LOS PELOS!":["BY A HAIR!","险些被击中！"],"¡PORTAL!":["PORTAL!","传送门！"],"¡PORTAL! {0}/{1}":["PORTAL! {0}/{1}","传送门！{0}/{1}"],"¡PORTALES!":["PORTALS!","传送门！"],"¡PRIMER RÉCORD DEL NIVEL!":["FIRST LEVEL RECORD!","首个关卡纪录！"],"¡PRIMER RÉCORD EXPERTO!":["FIRST EXPERT RECORD!","首个专家纪录！"],"¡PROTECTOR DERROTADO!":["GUARDIAN DEFEATED!","守护者已击败！"],"¡RESCATADO! +{0}":["RESCUED! +{0}","已救出！+{0}"],"¡RESCATE!":["RESCUE!","救援！"],"¡ROCA PULVERIZADA! +{0}":["ROCK PULVERIZED! +{0}","陨石粉碎！+{0}"],"¡Racha de {0}! +1 carga extra (SOBRECARGA)":["{0} in a row! +1 extra charge (OVERCHARGE)","{0} 连胜！+1 额外能量（超载）"],"¡SE ESCAPA!":["IT'S GETTING AWAY!","它要逃走了！"],"¡SOBRECARGA!":["OVERCHARGE!","超载！"],"¡SOLO ESQUIVA!":["JUST DODGE!","只能躲避！"],"¡Se acabó el tiempo!":["Time's up!","时间到！"],"¡Se han perdido 3 cápsulas!":["3 pods have been lost!","已损失 3 个逃生舱！"],"¡Sin combustible!":["Out of fuel!","燃料耗尽！"],"¡Sin escudos!":["No shields left!","护盾耗尽！"],"¡Supera un nivel y estrena el podio!":["Clear a level and be the first on the podium!","通过一关，率先登上领奖台！"],"¡Te han dado!":["You've been hit!","你被击中了！"],"¡ÚLTIMO ESCUDO EXTRA!":["LAST EXTRA SHIELD!","最后一个额外护盾！"],"¿Con qué nombre quieres aparecer en los récords?":["What name do you want on the leaderboard?","你想在排行榜上显示什么名字？"],"⏱ {0}  ·  {1} golpe  ·  {2} derribos":["⏱ {0}  ·  {1} hit  ·  {2} kills","⏱ {0}  ·  被击中 {1} 次  ·  击落 {2}"],"⏱ {0}  ·  {1} golpes  ·  {2} derribos":["⏱ {0}  ·  {1} hits  ·  {2} kills","⏱ {0}  ·  被击中 {1} 次  ·  击落 {2}"],"⏱ {0} · {1} golpe":["⏱ {0} · {1} hit","⏱ {0} · 被击中 {1} 次"],"⏱ {0} · {1} golpes":["⏱ {0} · {1} hits","⏱ {0} · 被击中 {1} 次"],"✓ Clasificación online · puesto #{0}":["✓ Online leaderboard · rank #{0}","✓ 在线排行榜 · 第 {0} 名"],"✓ Enviado (fuera del Top 10)":["✓ Sent (outside the Top 10)","✓ 已上传（未进前 10 名）"]}; // catálogo: texto español -> [inglés, chino] (generado desde i18n/catalog.json)
+function T(s) { if (!LANG || s == null) return s; const v = I18N[s]; return v && v[LANG - 1] ? v[LANG - 1] : s; }
+function F(tpl, ...a) { let r = T(tpl); a.forEach((v, i) => { r = r.split('{' + i + '}').join(String(v)); }); return r; }
+function isCJK(ch) { const c = ch.charCodeAt(0); return (c >= 0x2E80 && c <= 0x9FFF) || (c >= 0xF900 && c <= 0xFAFF) || (c >= 0xFF00 && c <= 0xFFEF) || (c >= 0x3000 && c <= 0x303F); }
+
 // ---------- estados y tipos ----------
-const MENU = 0, PLAYING = 1, PAUSED = 2, OVER = 3, RECORDS = 4, SPLASH = 5, FACES = 6, MAP = 7, LEVEL_END = 8, GARAGE = 9, HELP = 10, ABOUT = 11;
+const MENU = 0, PLAYING = 1, PAUSED = 2, OVER = 3, RECORDS = 4, SPLASH = 5, FACES = 6, MAP = 7, LEVEL_END = 8, GARAGE = 9, HELP = 10, ABOUT = 11, LANGSEL = 12;
 const MODE_FREE = 0, MODE_LEVEL = 1, MODE_RECHARGE = 2;
 const METEOR = 0, SPIKE = 1, LASER = 2, WALL = 3, HUNTER = 4, ENEMY = 5, BOSS = 6, PORTAL = 7, MAZE = 8, SPIDER = 9, ALIEN = 10;
 const P_STAR = 0, P_SHIELD = 1, P_SLOW = 2, P_BOMB = 3, P_GUN = 4, P_SCRAP = 5;
@@ -218,21 +226,21 @@ function firstWinScrap(n, st) { return 12 + 6 * st + (n % PER_WORLD === 0 ? 25 :
 function rechargeDef() { return { n: 0, world: 5, obj: OBJ_PERFECT, target: 20, timeLimit: 0, hits: 1, noGun: true, tier: 4, speed: 1, spawn: .85, enemy: 1.1, fire: 1, bullet: 1, bossHp: 0 }; }
 function goal(d) {
   switch (d.obj) {
-    case OBJ_SURVIVE: return 'Sobrevive ' + d.target + ' segundos';
-    case OBJ_PERFECT: return 'Aguanta ' + d.target + ' s sin recibir ni un golpe';
-    case OBJ_KILL: return 'Destruye ' + d.target + ' objetivos en ' + d.timeLimit + ' s';
-    case OBJ_STARS: return 'Recoge ' + d.target + ' estrellas en ' + d.timeLimit + ' s';
-    case OBJ_PORTAL: return 'Atraviesa ' + d.target + ' portales en ' + d.timeLimit + ' s';
+    case OBJ_SURVIVE: return F('Sobrevive {0} segundos', d.target);
+    case OBJ_PERFECT: return F('Aguanta {0} s sin recibir ni un golpe', d.target);
+    case OBJ_KILL: return F('Destruye {0} objetivos en {1} s', d.target, d.timeLimit);
+    case OBJ_STARS: return F('Recoge {0} estrellas en {1} s', d.target, d.timeLimit);
+    case OBJ_PORTAL: return F('Atraviesa {0} portales en {1} s', d.target, d.timeLimit);
     case OBJ_MAZE: return d.bugs ? 'Cruza el laberinto de las arañas' : 'Cruza el laberinto sin chocar';
-    case OBJ_SQUAD: return 'Destruye ' + d.target + ' escuadrones en ' + d.timeLimit + ' s';
-    case OBJ_RESCUE: return 'Rescata ' + d.target + ' cápsulas en ' + d.timeLimit + ' s';
-    case OBJ_ESCORT: return 'Escolta al carguero ' + d.target + ' s';
-    case OBJ_CHASE: return 'Derriba al fugitivo en ' + d.timeLimit + ' s';
+    case OBJ_SQUAD: return F('Destruye {0} escuadrones en {1} s', d.target, d.timeLimit);
+    case OBJ_RESCUE: return F('Rescata {0} cápsulas en {1} s', d.target, d.timeLimit);
+    case OBJ_ESCORT: return F('Escolta al carguero {0} s', d.target);
+    case OBJ_CHASE: return F('Derriba al fugitivo en {0} s', d.timeLimit);
     case OBJ_MOTHER: return 'Destruye la nave nodriza';
-    case OBJ_HOLE: return 'Escapa del agujero negro ' + d.target + ' s';
-    case OBJ_NEBULA: return 'Cruza la nebulosa oscura ' + d.target + ' s';
-    case OBJ_FUEL: return 'Llega a la meta sin agotar el combustible (' + d.target + ' s)';
-    default: return 'Derrota a ' + PROTECTORS[d.world % PROTECTORS.length];
+    case OBJ_HOLE: return F('Escapa del agujero negro {0} s', d.target);
+    case OBJ_NEBULA: return F('Cruza la nebulosa oscura {0} s', d.target);
+    case OBJ_FUEL: return F('Llega a la meta sin agotar el combustible ({0} s)', d.target);
+    default: return F('Derrota a {0}', PROTECTORS[d.world % PROTECTORS.length]);
   }
 }
 function goalShort(d) { return ['SOBREVIVE', 'DESTRUYE', 'ESTRELLAS', 'PORTALES', 'PROTECTOR', 'INTACTO', 'LABERINTO', 'ESCUADRÓN', 'RESCATE', 'ESCOLTA', 'PERSECUCIÓN', 'NODRIZA', 'AGUJERO NEGRO', 'NEBULOSA', 'COMBUSTIBLE'][d.obj]; }
@@ -278,7 +286,7 @@ const P = {
     if (r.first) {
       r.scrap = firstWinScrap(n, st);
       if (n % PER_WORLD === 0) { prog.turboUntil = Date.now() + TURBO_MS; r.turbo = true; }
-      if (mode !== M_EXPERT) for (let i = 1; i < HULL_REQ.length; i++) if (HULL_REQ[i] === n) r.unlocks.push('Nueva nave: ' + HULLS[i]);
+      if (mode !== M_EXPERT) for (let i = 1; i < HULL_REQ.length; i++) if (HULL_REQ[i] === n) r.unlocks.push(F('Nueva nave: {0}', T(HULLS[i])));
     } else r.scrap = 3 + Math.max(0, st - arr[n]) * 6;
     arr[n] = Math.max(arr[n], st);
     if (mode === M_EXPERT) r.scrap = Math.round(r.scrap * 1.5);
@@ -286,8 +294,8 @@ const P = {
     if (!wasExpert && this.expertUnlocked()) r.unlocks.push('Modo EXPERTO desbloqueado');
     if (prog.streak % 3 === 0) { r.overload = true; const c = this.cores(); if (c < OVERFLOW) prog.cores = c + 1; }
     const total = this.totalStars();
-    PAINTS.forEach((nm, i) => { if (PAINT_PRICE[i] < 0 && prevTotal < -PAINT_PRICE[i] && total >= -PAINT_PRICE[i]) { prog.paintsOwned |= 1 << i; r.unlocks.push('Pintura ' + nm + ' desbloqueada'); } });
-    TRAILS.forEach((nm, i) => { if (TRAIL_PRICE[i] < 0 && prevTotal < -TRAIL_PRICE[i] && total >= -TRAIL_PRICE[i]) { prog.trailsOwned |= 1 << i; r.unlocks.push('Estela ' + nm + ' desbloqueada'); } });
+    PAINTS.forEach((nm, i) => { if (PAINT_PRICE[i] < 0 && prevTotal < -PAINT_PRICE[i] && total >= -PAINT_PRICE[i]) { prog.paintsOwned |= 1 << i; r.unlocks.push(F('Pintura {0} desbloqueada', T(nm))); } });
+    TRAILS.forEach((nm, i) => { if (TRAIL_PRICE[i] < 0 && prevTotal < -TRAIL_PRICE[i] && total >= -TRAIL_PRICE[i]) { prog.trailsOwned |= 1 << i; r.unlocks.push(F('Estela {0} desbloqueada', T(nm))); } });
     this.save(); return r;
   },
   onFail(progress) { prog.streak = 0; const casi = progress >= .8; if (!casi) this.loseCore(); this.save(); return casi; },
@@ -306,19 +314,19 @@ const P = {
   hullUnlocked(i) { return i === 0 || this.starsOf(HULL_REQ[i]) > 0; },
   paintOwned(i) { return (prog.paintsOwned & (1 << i)) !== 0; },
   trailOwned(i) { return (prog.trailsOwned & (1 << i)) !== 0; },
-  tapHull(i) { if (!this.hullUnlocked(i)) return 'Supera el nivel ' + HULL_REQ[i] + ' para desbloquearla'; prog.hull = i; this.save(); return HULLS[i] + ' equipada'; },
+  tapHull(i) { if (!this.hullUnlocked(i)) return F('Supera el nivel {0} para desbloquearla', HULL_REQ[i]); prog.hull = i; this.save(); return F('{0} equipada', T(HULLS[i])); },
   tapPaint(i) {
-    if (!this.paintOwned(i)) { const p = PAINT_PRICE[i]; if (p < 0) return 'Consigue ' + (-p) + ' estrellas para desbloquearla'; if (prog.scrap < p) return 'Te faltan ' + (p - prog.scrap) + ' de chatarra'; prog.scrap -= p; prog.paintsOwned |= 1 << i; }
-    prog.paint = i; this.save(); return 'Pintura ' + PAINTS[i] + ' equipada';
+    if (!this.paintOwned(i)) { const p = PAINT_PRICE[i]; if (p < 0) return F('Consigue {0} estrellas para desbloquearla', -p); if (prog.scrap < p) return F('Te faltan {0} de chatarra', p - prog.scrap); prog.scrap -= p; prog.paintsOwned |= 1 << i; }
+    prog.paint = i; this.save(); return F('Pintura {0} equipada', T(PAINTS[i]));
   },
   tapTrail(i) {
-    if (!this.trailOwned(i)) { const p = TRAIL_PRICE[i]; if (p < 0) return 'Consigue ' + (-p) + ' estrellas para desbloquearla'; if (prog.scrap < p) return 'Te faltan ' + (p - prog.scrap) + ' de chatarra'; prog.scrap -= p; prog.trailsOwned |= 1 << i; }
-    prog.trail = i; this.save(); return 'Estela ' + TRAILS[i] + ' equipada';
+    if (!this.trailOwned(i)) { const p = TRAIL_PRICE[i]; if (p < 0) return F('Consigue {0} estrellas para desbloquearla', -p); if (prog.scrap < p) return F('Te faltan {0} de chatarra', p - prog.scrap); prog.scrap -= p; prog.trailsOwned |= 1 << i; }
+    prog.trail = i; this.save(); return F('Estela {0} equipada', T(TRAILS[i]));
   },
   tapUpgrade(i) {
-    if (prog.up[i] >= UP_MAX[i]) return UPGRADES[i] + ' ya está al máximo';
-    const p = upgradePrice(i, prog.up[i]); if (prog.scrap < p) return 'Te faltan ' + (p - prog.scrap) + ' de chatarra';
-    prog.scrap -= p; prog.up[i]++; this.save(); return UPGRADES[i] + ' mejorado a nivel ' + prog.up[i];
+    if (prog.up[i] >= UP_MAX[i]) return F('{0} ya está al máximo', T(UPGRADES[i]));
+    const p = upgradePrice(i, prog.up[i]); if (prog.scrap < p) return F('Te faltan {0} de chatarra', p - prog.scrap);
+    prog.scrap -= p; prog.up[i]++; this.save(); return F('{0} mejorado a nivel {1}', T(UPGRADES[i]), prog.up[i]);
   },
   fireMul() { return 1 - .1 * prog.up[U_CANNON]; },
   // potencia de fuego relativa a una nave sin mejoras; la vida de escuadrones y Protectores crece con ella
@@ -438,11 +446,11 @@ const REC = {
   },
   async submit(d, r) {
     if (this.hasServer()) {
-      try { const o = await this.get(this.q(d, r)); if (!o.ok) throw new Error(o.error); this.lists = this.parse(o); this.saveLocal(); this.online = true; const rank = o.rank; return { ok: true, rank, msg: rank >= 0 ? '✓ Clasificación online · puesto #' + (rank + 1) : '✓ Enviado (fuera del Top 10)' }; }
+      try { const o = await this.get(this.q(d, r)); if (!o.ok) throw new Error(o.error); this.lists = this.parse(o); this.saveLocal(); this.online = true; const rank = o.rank; return { ok: true, rank, msg: rank >= 0 ? F('✓ Clasificación online · puesto #{0}', rank + 1) : T('✓ Enviado (fuera del Top 10)') }; }
       catch (e) { /* sin conexión: se guarda y se envía luego */ }
     }
     const rank = this.insertLocal(d, r); this.pending.push({ d, r }); this.saveLocal();
-    return { ok: false, rank, msg: this.hasServer() ? 'Sin conexión: se enviará más tarde' : 'Guardado en este dispositivo (puesto #' + (rank + 1) + ')' };
+    return { ok: false, rank, msg: this.hasServer() ? T('Sin conexión: se enviará más tarde') : F('Guardado en este dispositivo (puesto #{0})', rank + 1) };
   },
   // ---- récords de AVENTURA (v3.0): Top 3 por nivel y modo, con tiempo y golpes ----
   AV_KEYS: ['normal', 'experto'],
@@ -545,7 +553,7 @@ function applyFreeRamp() {
   cSpeed = lerp(FREE_START[0], FREE_END[0], t); cSpawn = lerp(FREE_START[1], FREE_END[1], t); cFire = lerp(FREE_START[2], FREE_END[2], t);
   cBullet = lerp(FREE_START[3], FREE_END[3], t); cEnemy = lerp(FREE_START[4], FREE_END[4], t); cSpread = 6;
 }
-function startLevel(n) { startGame(); mode = MODE_LEVEL; applyDef(levelDef(n, aDiff)); if (def.hits > 1) lives = def.hits + prog.up[U_EXTRA]; maxLives = lives; graceHits = def.hits === 1 ? prog.up[U_EXTRA] : 0; banner = 'NIVEL ' + n; if (def.noGun) { banner = '¡SOLO ESQUIVA!'; bannerT = 3.2; } if (def.obj === OBJ_PORTAL) { banner = '¡PORTALES!'; portalT = 1.2; cSpawn *= 1.4; } if (def.obj === OBJ_MAZE) { banner = '¡LABERINTO!'; buildMaze(); } if (def.obj === OBJ_BOSS) { spawnBoss(); cSpawn *= 1.6; banner = '¡' + PROTECTORS[def.world % PROTECTORS.length] + '!'; addText('PROTECTOR GALÁCTICO', W / 2, H * .45 + U * 8, C_RED, U * 4.5); } if (def.obj === OBJ_SQUAD) { spawnSquad(false); cSpawn *= 2.2; enemyT = 9999; } startSpecial(); }
+function startLevel(n) { startGame(); mode = MODE_LEVEL; applyDef(levelDef(n, aDiff)); if (def.hits > 1) lives = def.hits + prog.up[U_EXTRA]; maxLives = lives; graceHits = def.hits === 1 ? prog.up[U_EXTRA] : 0; banner = F('NIVEL {0}', n); if (def.noGun) { banner = '¡SOLO ESQUIVA!'; bannerT = 3.2; } if (def.obj === OBJ_PORTAL) { banner = '¡PORTALES!'; portalT = 1.2; cSpawn *= 1.4; } if (def.obj === OBJ_MAZE) { banner = '¡LABERINTO!'; buildMaze(); } if (def.obj === OBJ_BOSS) { spawnBoss(); cSpawn *= 1.6; banner = '¡' + PROTECTORS[def.world % PROTECTORS.length] + '!'; addText('PROTECTOR GALÁCTICO', W / 2, H * .45 + U * 8, C_RED, U * 4.5); } if (def.obj === OBJ_SQUAD) { spawnSquad(false); cSpawn *= 2.2; enemyT = 9999; } startSpecial(); }
 function startRecharge() { P.startRecharge(); startGame(); mode = MODE_RECHARGE; applyDef(rechargeDef()); maxLives = lives; absorbReady = false; banner = 'RETO DE RECARGA'; bannerT = 3.2; }
 function clampScroll(v) { return Math.max(0, Math.min((LEVELS - 1) * U * 20 - H * .5, v)); }
 function openMap() { garageFromEnd = garageFromPause = false;
@@ -576,7 +584,7 @@ function drawFreeAsk() {
   const t = H * .5 - U * 30, bt = H * .5 + U * 28;
   rrPath(W * .07, t, W * .93, bt, U * 4); fillC(0xFF0A0F26); ctx.fill(); strokeC(withAlpha(C_CYAN, .8), U * .5); ctx.stroke();
   glowText('PARTIDA GUARDADA', W / 2, t + U * 10, U * 6, C_CYAN, 1);
-  text('Nivel ' + freeSnap.level + ' · ' + fmtPts(freeSnap.score) + ' pts · ' + freeSnap.lives + (freeSnap.lives === 1 ? ' vida' : ' vidas'), W / 2, t + U * 17.5, U * 3.4, 0xDDFFFFFF);
+  text(F(freeSnap.lives === 1 ? 'Nivel {0} · {1} pts · {2} vida' : 'Nivel {0} · {1} pts · {2} vidas', freeSnap.level, fmtPts(freeSnap.score), freeSnap.lives), W / 2, t + U * 17.5, U * 3.4, 0xDDFFFFFF);
   drawButton('CONTINUAR', W / 2, H * .5, C_CYAN, .75 + .25 * Math.sin(clock * 5));
   drawButton('NUEVA PARTIDA', W / 2, H * .5 + U * 15, C_MAGENTA, 1);
 }
@@ -625,9 +633,9 @@ function sendLevelRecord(n, pts, stars) {
     endLvMsg = 'Comprobando récord del nivel…';
     const r = await REC.submitLevel(n, ad, name, pts, stars, t10, hits);
     if (!r.ok) endLvMsg = REC.serverOld ? 'Servidor antiguo: actualiza Code.gs (v3.0)' : 'Sin conexión: el récord se enviará luego';
-    else if (r.record) { endLvRecord = true; endLvMsg = (prev ? '¡NUEVO RÉCORD' : '¡PRIMER RÉCORD') + (ad === M_EXPERT ? ' EXPERTO!' : ' DEL NIVEL!'); Sfx.play(Sfx.COIN); explode(W / 2, H * .48, C_YELLOW, 40); }
-    else if (r.rank > 0) { endLvMsg = '¡PODIO! ' + (r.rank + 1) + 'º del nivel' + (ad === M_EXPERT ? ' (EXPERTO)' : ''); Sfx.play(Sfx.COIN); }
-    else if (r.best) endLvMsg = 'Récord: ' + fmtPts(r.best.puntos) + ' · ' + r.best.nombre + ' · ' + fmtTime(r.best.tiempo || 0);
+    else if (r.record) { endLvRecord = true; endLvMsg = T(prev ? (ad === M_EXPERT ? '¡NUEVO RÉCORD EXPERTO!' : '¡NUEVO RÉCORD DEL NIVEL!') : (ad === M_EXPERT ? '¡PRIMER RÉCORD EXPERTO!' : '¡PRIMER RÉCORD DEL NIVEL!')); Sfx.play(Sfx.COIN); explode(W / 2, H * .48, C_YELLOW, 40); }
+    else if (r.rank > 0) { endLvMsg = F(ad === M_EXPERT ? '¡PODIO! {0}º del nivel (EXPERTO)' : '¡PODIO! {0}º del nivel', r.rank + 1); Sfx.play(Sfx.COIN); }
+    else if (r.best) endLvMsg = F('Récord: {0} · {1} · {2}', fmtPts(r.best.puntos), r.best.nombre, fmtTime(r.best.tiempo || 0));
   };
   if (!myName()) dialog('Récords por nivel', '¿Con qué nombre quieres aparecer en los récords?', [{ id: 'n', label: 'Tu nombre', value: '', max: 12 }], 'GUARDAR', v => { const nm = (v.n || '').trim().toUpperCase() || 'JUGADOR'; store.set('lastName', nm); go(nm); });
   else go(myName());
@@ -646,7 +654,8 @@ function abandonLevel() { if (mode === MODE_LEVEL) P.onFail(0); openMap(); }
 function handleBack() {
   if (state === GARAGE && garageFromPause) { returnFromGarage(); return; }
   if (state === GARAGE && garageFromEnd) { garageFromEnd = false; state = LEVEL_END; return; }
-  if (state === ABOUT) { goMenu(); return; }
+  if (state === ABOUT || (state === LANGSEL && !langFromSplash)) { goMenu(); return; }
+  if (state === LANGSEL) return;
   if (state === PLAYING) { pauseIfPlaying(); return; }
   if (state === PAUSED && mode !== MODE_FREE) { abandonLevel(); return; }
   if (state === PAUSED && mode === MODE_FREE) { suspendFree(); return; }
@@ -716,8 +725,8 @@ function updateGame(dt, edt) {
   elapsed += dt; score += dt * 10 * level; toastT = Math.max(0, toastT - dt);
   const nl = mode === MODE_FREE ? 1 + Math.floor(elapsed / FREE_LEVEL_T) : level;
   if (nl > level) {
-    level = nl; applyFreeRamp(); if (level >= 4 && level % 3 === 0 && !squadOn) spawnSquad(true); banner = 'NIVEL ' + level; bannerT = 2; Sfx.play(Sfx.LEVEL); updateBg();
-    if (prog.hull === 4) { const ns = Math.min(3, Math.floor((level - 1) / 3)); if (ns > shipType) { shipType = ns; banner = '¡' + SHIP_NAMES[ns] + '!'; addText('NAVE MEJORADA', W / 2, H * .45 + U * 8, SHIP_COLORS[ns], U * 5); explode(px, py, SHIP_COLORS[ns], 40); Sfx.play(Sfx.POWER); } }
+    level = nl; applyFreeRamp(); if (level >= 4 && level % 3 === 0 && !squadOn) spawnSquad(true); banner = F('NIVEL {0}', level); bannerT = 2; Sfx.play(Sfx.LEVEL); updateBg();
+    if (prog.hull === 4) { const ns = Math.min(3, Math.floor((level - 1) / 3)); if (ns > shipType) { shipType = ns; banner = F('¡{0}!', T(SHIP_NAMES[ns])); addText('NAVE MEJORADA', W / 2, H * .45 + U * 8, SHIP_COLORS[ns], U * 5); explode(px, py, SHIP_COLORS[ns], 40); Sfx.play(Sfx.POWER); } }
     if (level % 3 === 1 && lives < maxLives) { lives++; addText('+1 VIDA', W / 2, H * .45, C_RED, U * 6); }
   }
   invul = Math.max(0, invul - dt); updateUpgrades(dt); shieldT = Math.max(0, shieldT - dt); slowT = Math.max(0, slowT - dt); gunT = Math.max(0, gunT - dt);
@@ -874,13 +883,13 @@ function collide(o, hitR) {
     if (d < rr + hitR) hit(o); else if (!o.near && !o.nearDone && d < rr + hitR + U * 4.5) o.near = true;
   }
 }
-function nearMiss() { nearCount++; combo++; comboT = 2; const m = Math.min(combo, 8); score += 15 * m; addText(m > 1 ? 'AL LÍMITE x' + m : '¡POR LOS PELOS!', px, py - pr * 2.5, C_YELLOW, U * 4); Sfx.play(Sfx.NEAR); }
+function nearMiss() { nearCount++; combo++; comboT = 2; const m = Math.min(combo, 8); score += 15 * m; addText(m > 1 ? F('AL LÍMITE x{0}', m) : '¡POR LOS PELOS!', px, py - pr * 2.5, C_YELLOW, U * 4); Sfx.play(Sfx.NEAR); }
 function hit(o) {
   if (invul > 0) return; o.near = false; o.nearDone = true;
   const solid = o.type === WALL || o.type === LASER || o.type === BOSS || o.type === MAZE || o.type === MOTHER || o.type === TURRET || o.type === FUGITIVE;
   if (o.fam) o.fam.spoiled = true;
   if (shieldT > 0) { shieldT = 0; invul = .8; explode(px, py, C_CYAN, 30); if (!solid) o.dead = true; Sfx.play(Sfx.SHIELD); addText('¡ESCUDO!', px, py - pr * 2.5, C_CYAN, U * 4.5); return; }
-  if (graceHits > 0) { graceHits--; invul = 1.5; explode(px, py, C_CYAN, 30); if (!solid) o.dead = true; Sfx.play(Sfx.SHIELD); addText(graceHits > 0 ? '¡ESCUDO EXTRA! (quedan ' + graceHits + ')' : '¡ÚLTIMO ESCUDO EXTRA!', px, py - pr * 2.5, C_CYAN, U * 3.8); return; }
+  if (graceHits > 0) { graceHits--; invul = 1.5; explode(px, py, C_CYAN, 30); if (!solid) o.dead = true; Sfx.play(Sfx.SHIELD); addText(graceHits > 0 ? F('¡ESCUDO EXTRA! (quedan {0})', graceHits) : '¡ÚLTIMO ESCUDO EXTRA!', px, py - pr * 2.5, C_CYAN, U * 3.8); return; }
   if (absorbReady) { absorbReady = false; absorbT = P.absorbCooldown(); invul = 1; explode(px, py, C_ORANGE, 25); if (!solid) o.dead = true; Sfx.play(Sfx.SHIELD); addText('¡ABSORBIDO!', px, py - pr * 2.5, C_ORANGE, U * 4.2); return; }
   lives--; hitsTaken++; combo = 0; invul = 2; shake = U * 3; flash = .5; vibrate(150); explode(px, py, C_CYAN, 40);
   if (!solid) { o.dead = true; explode(o.x, o.y, colorOf(o), 25); }
@@ -904,13 +913,13 @@ function kill(o) {
     for (let k = 0; k < 4; k++) dropScrap(o.x + (k - 1.5) * U * 5, o.y);
     ebullets = []; Sfx.play(Sfx.BOMB);
   }
-  if (o.fam) { o.fam.left--; if (o.fam.left <= 0 && !o.fam.spoiled) { const b = 150 * level; score += b; P.addScrap(1); addText('¡ROCA PULVERIZADA! +' + b, o.x, o.y - U * 6, C_ORANGE, U * 4.2); explode(o.x, o.y, C_YELLOW, 30); Sfx.play(Sfx.COIN); } }
+  if (o.fam) { o.fam.left--; if (o.fam.left <= 0 && !o.fam.spoiled) { const b = 150 * level; score += b; P.addScrap(1); addText(F('¡ROCA PULVERIZADA! +{0}', b), o.x, o.y - U * 6, C_ORANGE, U * 4.2); explode(o.x, o.y, C_YELLOW, 30); Sfx.play(Sfx.COIN); } }
   if (o.type === METEOR && o.r > U * 6.5) { const fam = { left: 2, spoiled: false }; for (let s = -1; s <= 1; s += 2) { const m = makeMeteor(o.r * .5, o.x + s * o.r * .3, o.y, o.vy * 1.1); m.vx = s * U * 18; m.fam = fam; objs.push(m); } }
 }
 function smoke(x, y) { if (parts.length > 560) return; const l = .5 + rnd() * .3; parts.push({ x, y, vx: (rnd() - .5) * U * 4, vy: -U * (8 + rnd() * 6), life: l, max: l, size: U * (.6 + rnd() * .6), color: 0x88D0D4DC }); }
 function portalSuccess(o) {
   portalsGot++; o.near = true; const pts = 80 * level; score += pts;
-  addText(def && def.obj === OBJ_PORTAL ? '¡PORTAL! ' + Math.min(portalsGot, def.target) + '/' + def.target : '¡PORTAL!', o.x, o.y - U * 4, C_GREEN, U * 4.2);
+  addText(def && def.obj === OBJ_PORTAL ? F('¡PORTAL! {0}/{1}', Math.min(portalsGot, def.target), def.target) : '¡PORTAL!', o.x, o.y - U * 4, C_GREEN, U * 4.2);
   for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; spark(o.x + Math.cos(a) * o.w / 2, o.y + Math.sin(a) * o.h / 2, C_GREEN, 2); }
   Sfx.play(Sfx.POWER); vibrate(30);
 }
@@ -973,7 +982,7 @@ function spawnSquad(small) {
     o.fx = (ci - (cols - 1) / 2) * sx; o.fy = ri * sy; o.x = squadX + o.fx + (ci % 2 === 0 ? -1 : 1) * W * .55; o.y = -U * 14 - ri * sy;
     o.mstate = 0; o.t2 = ri * .25 + ci * .07; o.hp = o.maxHp = Math.round(P.enemyArmorMul() * 2 * (o.kind === 0 ? 5 + Math.floor(tier / 2) : o.kind === 2 ? 4 + Math.floor(tier / 3) : 3 + Math.floor(tier / 3))); o.blinkPh = rnd() * 3; objs.push(o);
   }
-  banner = squadWave === 0 || small ? '¡ESCUADRÓN ALIENÍGENA!' : 'OLEADA ' + (squadWave + 1); bannerT = 2; Sfx.play(Sfx.LEVEL);
+  banner = squadWave === 0 || small ? '¡ESCUADRÓN ALIENÍGENA!' : F('OLEADA {0}', squadWave + 1); bannerT = 2; Sfx.play(Sfx.LEVEL);
 }
 function randomAlien(st) { const l = objs.filter(o => o.type === ALIEN && o.mstate === st); return l.length ? l[Math.floor(rnd() * l.length)] : null; }
 function updateSquad(dt) {
@@ -982,7 +991,7 @@ function updateSquad(dt) {
   let alive = 0, inForm = 0; for (const o of objs) if (o.type === ALIEN) { alive++; if (o.mstate === 1) inForm++; }
   if (alive === 0) {
     squadOn = false; const bonus = (mode === MODE_FREE ? 500 : 300) * level; score += bonus;
-    addText('¡ESCUADRÓN DESTRUIDO! +' + bonus, W / 2, H * .42, C_YELLOW, U * 4.5); Sfx.play(Sfx.POWER);
+    addText(F('¡ESCUADRÓN DESTRUIDO! +{0}', bonus), W / 2, H * .42, C_YELLOW, U * 4.5); Sfx.play(Sfx.POWER);
     if (mode !== MODE_FREE && def && def.obj === OBJ_SQUAD) { squadWave++; if (squadWave < def.target) squadNextT = 1.5; }
     return;
   }
@@ -1298,7 +1307,7 @@ function freighterCollide(o) {
 function freighterBlocks(b) { const f = freighter; if (!f) return false; if (Math.abs(b.x - f.x) < f.w / 2 && Math.abs(b.y - f.y) < f.h / 2) { f.hp--; f.flashT = .12; spark(b.x, b.y, C_GREEN, 6); return true; } return false; }
 function collectSpecial(o) {
   o.dead = true;
-  if (o.type === POD) { podsGot++; const pts = 150 * level; score += pts; addText('¡RESCATADO! +' + pts, o.x, o.y - U * 3, C_CYAN, U * 3.6); explode(o.x, o.y, C_CYAN, 22); Sfx.play(Sfx.COIN); }
+  if (o.type === POD) { podsGot++; const pts = 150 * level; score += pts; addText(F('¡RESCATADO! +{0}', pts), o.x, o.y - U * 3, C_CYAN, U * 3.6); explode(o.x, o.y, C_CYAN, 22); Sfx.play(Sfx.COIN); }
   else { fuel = Math.min(100, fuel + 26); addText('+COMBUSTIBLE', o.x, o.y - U * 3, C_LIME, U * 3.4); spark(o.x, o.y, C_LIME, 12); Sfx.play(Sfx.POWER); }
 }
 function podBreak(o) { o.dead = true; podsLost++; explode(o.x, o.y, C_WHITE, 20); addText('¡CÁPSULA DESTRUIDA!', o.x, o.y, C_RED, U * 3.6); Sfx.play(Sfx.HIT); vibrate(80); if (podsLost >= 3 && state === PLAYING) levelFail('¡Se han perdido 3 cápsulas!'); }
@@ -1487,7 +1496,7 @@ function explode(x, y, color, n) {
 function spark(x, y, color, n) {
   for (let i = 0; i < n && parts.length < 600; i++) { const a = rnd() * Math.PI * 2, sp = U * (6 + rnd() * 22), l = .2 + rnd() * .3; parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: l, max: l, size: U * (.2 + rnd() * .4), color }); }
 }
-function addText(s, x, y, color, size) { texts.push({ s, x: Math.max(U * 20, Math.min(W - U * 20, x)), y, color, size, life: 1.1 }); }
+function addText(s, x, y, color, size) { s = T(s); texts.push({ s, x: Math.max(U * 20, Math.min(W - U * 20, x)), y, color, size, life: 1.1 }); }
 function colorOf(o) { return o.type === SPIKE ? C_MAGENTA : o.type === LASER ? (o.col || C_YELLOW) : o.type === WALL ? C_RED : o.type === HUNTER ? C_GREEN : o.type === ENEMY ? 0xFFFF4FA0 : o.type === BOSS ? bossGlow(o.kind) : o.type === ALIEN ? ALIEN_COLS[o.kind % 3] : o.type === SPIDER ? 0xFFFF5A2B : o.type === MAZE ? mazeTheme()[1] : C_ORANGE; }
 function pickupColor(t) { return [C_YELLOW, C_CYAN, C_PURPLE, C_ORANGE, C_LIME, C_SILVER][t] || C_YELLOW; }
 
@@ -1501,8 +1510,8 @@ async function saveResult(name) {
   uploadMsg = res.msg; uploadColor = res.ok ? C_GREEN : C_YELLOW; highlightRank = res.rank; recTab = d; Sfx.play(Sfx.COIN);
 }
 function askName() {
-  dialog(qualifies(Math.floor(score)) ? '¡Entras en el Top 10!' : 'Guardar resultado',
-    Math.floor(score) + ' puntos · nivel ' + level + ' · ' + kills + ' derribos · modo libre\nEscribe tu nombre:',
+  dialog(T(qualifies(Math.floor(score)) ? '¡Entras en el Top 10!' : 'Guardar resultado'),
+    F('{0} puntos · nivel {1} · {2} derribos · {3}\nEscribe tu nombre:', Math.floor(score), level, kills, T('modo libre')),
     [{ id: 'n', label: 'Nombre', value: store.get('lastName', 'JUGADOR'), max: 12 }], 'GUARDAR', v => saveResult(v.n));
 }
 function serverDialog() {
@@ -1514,9 +1523,9 @@ function serverDialog() {
 const dlg = document.getElementById('dlg'), dform = document.getElementById('dform');
 let dlgCb = null;
 function dialog(title, msg, fields, okLabel, cb) {
-  document.getElementById('dt').textContent = title; document.getElementById('dm').textContent = msg; document.getElementById('dok').textContent = okLabel;
+  document.getElementById('dt').textContent = T(title); document.getElementById('dm').textContent = T(msg); document.getElementById('dok').textContent = T(okLabel); document.getElementById('dno').textContent = T('CANCELAR');
   const df = document.getElementById('df'); df.textContent = '';
-  fields.forEach(f => { const l = document.createElement('label'); l.textContent = f.label; l.htmlFor = 'f_' + f.id; const i = document.createElement('input'); i.id = 'f_' + f.id; i.value = f.value || ''; i.type = f.type || 'text'; if (f.max) i.maxLength = f.max; i.autocomplete = 'off'; df.appendChild(l); df.appendChild(i); });
+  fields.forEach(f => { const l = document.createElement('label'); l.textContent = T(f.label); l.htmlFor = 'f_' + f.id; const i = document.createElement('input'); i.id = 'f_' + f.id; i.value = f.value || ''; i.type = f.type || 'text'; if (f.max) i.maxLength = f.max; i.autocomplete = 'off'; df.appendChild(l); df.appendChild(i); });
   dlgCb = cb; dlg.classList.add('on'); setTimeout(() => { const i = df.querySelector('input'); if (i) { i.focus(); i.select(); } }, 50);
 }
 dform.addEventListener('submit', e => { e.preventDefault(); const v = {}; dform.querySelectorAll('input').forEach(i => v[i.id.slice(2)] = i.value); dlg.classList.remove('on'); if (dlgCb) dlgCb(v); dlgCb = null; });
@@ -1530,8 +1539,9 @@ function fillC(c) { ctx.fillStyle = cs(c); }
 function strokeC(c, w) { ctx.strokeStyle = cs(c); ctx.lineWidth = w; }
 function circle(x, y, r, c) { ctx.beginPath(); ctx.arc(x, y, Math.max(.1, r), 0, Math.PI * 2); fillC(c); ctx.fill(); }
 function rrPath(x1, y1, x2, y2, r) { r = Math.max(0, Math.min(r, (x2 - x1) / 2, (y2 - y1) / 2)); ctx.beginPath(); ctx.moveTo(x1 + r, y1); ctx.arcTo(x2, y1, x2, y2, r); ctx.arcTo(x2, y2, x1, y2, r); ctx.arcTo(x1, y2, x1, y1, r); ctx.arcTo(x1, y1, x2, y1, r); ctx.closePath(); }
-function text(s, x, y, size, c, align) { font(size); ctx.textAlign = align || 'center'; ctx.textBaseline = 'alphabetic'; fillC(c); ctx.fillText(s, x, y); }
+function text(s, x, y, size, c, align) { s = T(s); font(size); ctx.textAlign = align || 'center'; ctx.textBaseline = 'alphabetic'; fillC(c); ctx.fillText(s, x, y); }
 function glowText(s, x, y, size, col, a, align) {
+  s = T(s);
   font(size); ctx.textAlign = align || 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
   strokeC(withAlpha(col, .2 * a), size * .2); ctx.strokeText(s, x, y);
   strokeC(withAlpha(col, .45 * a), size * .09); ctx.strokeText(s, x, y);
@@ -1719,6 +1729,7 @@ function drawHeart(cx, cy, s) {
   glowPathFn(b, C_RED, U * .3); b(); fillC(C_RED); ctx.fill();
 }
 function drawButton(label, cx, cy, col, a) {
+  label = T(label);
   const w = W * .6, h = U * 12; rrPath(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, h / 2);
   strokeC(withAlpha(col, .25 * a), U * 2); ctx.stroke(); fillC(withAlpha(col, .15)); ctx.fill(); strokeC(withAlpha(col, a), U * .6); ctx.stroke();
   glowText(label, cx, cy + U * 1.8, U * 5, C_WHITE, 1);
@@ -1767,7 +1778,7 @@ function render() {
   for (const p of pickups) drawPickup(p.type, p.x, p.y, p.r * (1 + .08 * Math.sin(clock * 6)));
   for (const b of bullets) drawBullet(b);
   if (!neb) for (const b of ebullets) drawEnemyBullet(b);
-  if (state !== OVER && state !== SPLASH && state !== FACES && state !== MAP && state !== GARAGE && state !== HELP && state !== ABOUT && !(state === LEVEL_END && !endWin)) {
+  if (state !== OVER && state !== SPLASH && state !== FACES && state !== MAP && state !== GARAGE && state !== HELP && state !== ABOUT && state !== LANGSEL && !(state === LEVEL_END && !endWin)) {
     const visible = invul <= 0 || state !== PLAYING || Math.floor(invul * 12) % 2 === 0;
     if (visible) drawShip(px, py, pr, state === PLAYING ? tilt : Math.sin(clock * 1.3) * 8);
     if ((state === PLAYING || state === PAUSED) && noGun()) drawNoGun(px + pr * 1.7, py - pr * 1.5, U * 1.6);
@@ -1785,7 +1796,7 @@ function render() {
   switch (state) {
     case MENU: drawMenu(); break; case PLAYING: drawHud(); break; case PAUSED: drawHud(); drawPause(); break;
     case OVER: drawOver(); break; case RECORDS: drawRecords(); break; case SPLASH: drawSplash(); break; case FACES: drawFacesScreen(); break;
-    case MAP: drawMap(); break; case LEVEL_END: drawLevelEnd(); break; case GARAGE: drawGarage(); break; case HELP: drawHelp(); break; case ABOUT: drawAbout(); break;
+    case MAP: drawMap(); break; case LEVEL_END: drawLevelEnd(); break; case GARAGE: drawGarage(); break; case HELP: drawHelp(); break; case ABOUT: drawAbout(); break; case LANGSEL: drawLang(); break;
   }
   if (toastT > 0 && toast) {
     const a = Math.min(1, toastT * 2); font(U * 3.4); const tw = Math.min(W - U * 4, ctx.measureText(toast).width + U * 8);
@@ -1796,15 +1807,15 @@ function render() {
 
 function drawHud() {
   glowText(String(Math.floor(score)), U * 4, U * 10, U * 7, C_WHITE, 1, 'left');
-  glowText(mode === MODE_FREE ? 'NIVEL ' + level : mode === MODE_RECHARGE ? 'RECARGA' : 'NIVEL ' + def.n, U * 4, U * 15.5, U * 3.4, C_CYAN, 1, 'left');
-  if (mode === MODE_FREE) text('RÉCORD ' + Math.max(best, Math.floor(score)), U * 4, U * 19.5, U * 2.8, 0xAAFFFFFF, 'left');
-  else if (mode === MODE_LEVEL) text(fmtTime(elapsed) + (aDiff === M_EXPERT ? ' · EXPERTO' : ''), U * 4, U * 19.5, U * 2.8, 0xAAFFFFFF, 'left');
+  glowText(mode === MODE_FREE ? F('NIVEL {0}', level) : mode === MODE_RECHARGE ? 'RECARGA' : F('NIVEL {0}', def.n), U * 4, U * 15.5, U * 3.4, C_CYAN, 1, 'left');
+  if (mode === MODE_FREE) text(F('RÉCORD {0}', Math.max(best, Math.floor(score))), U * 4, U * 19.5, U * 2.8, 0xAAFFFFFF, 'left');
+  else if (mode === MODE_LEVEL) text(fmtTime(elapsed) + (aDiff === M_EXPERT ? ' · ' + T('EXPERTO') : ''), U * 4, U * 19.5, U * 2.8, 0xAAFFFFFF, 'left');
   const nIc = lives + (mode === MODE_LEVEL ? graceHits : 0);
   for (let i = 0; i < nIc; i++) { const hx = W / 2 + (i - (nIc - 1) / 2) * U * 6.5; if (i < lives) drawHeart(hx, U * 7, U * 2.4); else { glowCircle(hx, U * 7, U * 2.3, C_CYAN, U * .35, .9); circle(hx, U * 7, U * 1.9, withAlpha(C_CYAN, .35)); } }
   const bx = W - U * 8, by = U * 8; glowCircle(bx, by, U * 4.5, C_WHITE, U * .3, .7); fillC(0xCCFFFFFF); ctx.fillRect(bx - U * 1.6, by - U * 1.8, U * 1.1, U * 3.6); ctx.fillRect(bx + U * .5, by - U * 1.8, U * 1.1, U * 3.6);
   let y = U * 13;
   if (mode !== MODE_FREE) y = drawObjective(y);
-  if (isObj(OBJ_FUEL)) y = drawTimerBar('COMBUSTIBLE ' + Math.ceil(fuel) + ' %', fuel / 100, fuel < 25 ? (Math.floor(clock * 4) % 2 === 0 ? C_RED : C_ORANGE) : C_LIME, y);
+  if (isObj(OBJ_FUEL)) y = drawTimerBar(F('COMBUSTIBLE {0} %', Math.ceil(fuel)), fuel / 100, fuel < 25 ? (Math.floor(clock * 4) % 2 === 0 ? C_RED : C_ORANGE) : C_LIME, y);
   if (isObj(OBJ_ESCORT) && freighter) y = drawTimerBar('CARGUERO', freighter.hp / freighter.maxHp, C_GREEN, y);
   const dm = P.durationMul();
   if (shieldT > 0) y = drawTimerBar('ESCUDO', Math.min(1, shieldT / (8 * dm)), C_CYAN, y);
@@ -1824,7 +1835,7 @@ function drawHud() {
     if (!ready) { ctx.beginPath(); ctx.arc(dx0, dy0, dr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - dashCd / P.dashCooldown())); strokeC(C_CYAN, U * .7); ctx.stroke(); }
     text('x2', dx0, dy0 + U * .8, U * 2.2, ready ? C_WHITE : 0x66FFFFFF);
   }
-  if (combo > 1) glowText('COMBO x' + Math.min(combo, 8), W / 2, y + U * 4, U * 3.8, C_YELLOW, 1);
+  if (combo > 1) glowText(F('COMBO x{0}', Math.min(combo, 8)), W / 2, y + U * 4, U * 3.8, C_YELLOW, 1);
   if (bannerT > 0) {
     glowText(banner, W / 2, H * .36, U * (banner.length > 12 ? 8.5 : 10), C_MAGENTA, Math.min(1, bannerT));
     if (noGun()) { drawNoGun(W / 2, H * .36 + U * 9, U * 3); text('Nivel sin armas: solo esquiva', W / 2, H * .36 + U * 18, U * 3.6, withAlpha(C_ORANGE, Math.min(1, bannerT))); }
@@ -1833,13 +1844,13 @@ function drawHud() {
 function drawObjective(y) {
   let label;
   if (def.obj === OBJ_BOSS) label = PROTECTORS[def.world % PROTECTORS.length];
-  else if (def.obj === OBJ_SQUAD) label = 'ESCUADRÓN ' + Math.min(def.target, squadWave + 1) + '/' + def.target;
-  else if (def.obj === OBJ_RESCUE) label = 'RESCATE ' + Math.min(podsGot, def.target) + '/' + def.target + (podsLost > 0 ? ' · ROTAS ' + podsLost + '/3' : '');
+  else if (def.obj === OBJ_SQUAD) label = F('ESCUADRÓN {0}/{1}', Math.min(def.target, squadWave + 1), def.target);
+  else if (def.obj === OBJ_RESCUE) label = podsLost > 0 ? F('RESCATE {0}/{1} · ROTAS {2}/3', Math.min(podsGot, def.target), def.target, podsLost) : F('RESCATE {0}/{1}', Math.min(podsGot, def.target), def.target);
   else if (def.obj === OBJ_CHASE) label = 'FUGITIVO';
-  else if (def.obj === OBJ_MOTHER) label = turretsLeft > 0 ? 'TORRETAS ' + (turretsTotal - turretsLeft) + '/' + turretsTotal : '¡NÚCLEO!';
-  else if (def.obj === OBJ_SURVIVE || def.obj === OBJ_PERFECT || def.obj === OBJ_ESCORT || def.obj === OBJ_HOLE || def.obj === OBJ_NEBULA || def.obj === OBJ_FUEL) label = goalShort(def) + ' ' + Math.max(0, Math.ceil(def.target - elapsed)) + ' s';
-  else if (def.obj === OBJ_MAZE) label = 'LABERINTO ' + Math.floor(Math.min(1, objectiveProgress()) * 100) + ' %';
-  else { const v = def.obj === OBJ_KILL ? kills : def.obj === OBJ_STARS ? starsGot : portalsGot; label = goalShort(def) + ' ' + Math.min(v, def.target) + '/' + def.target; }
+  else if (def.obj === OBJ_MOTHER) label = turretsLeft > 0 ? F('TORRETAS {0}/{1}', turretsTotal - turretsLeft, turretsTotal) : '¡NÚCLEO!';
+  else if (def.obj === OBJ_SURVIVE || def.obj === OBJ_PERFECT || def.obj === OBJ_ESCORT || def.obj === OBJ_HOLE || def.obj === OBJ_NEBULA || def.obj === OBJ_FUEL) label = T(goalShort(def)) + ' ' + Math.max(0, Math.ceil(def.target - elapsed)) + ' s';
+  else if (def.obj === OBJ_MAZE) label = F('LABERINTO {0} %', Math.floor(Math.min(1, objectiveProgress()) * 100));
+  else { const v = def.obj === OBJ_KILL ? kills : def.obj === OBJ_STARS ? starsGot : portalsGot; label = T(goalShort(def)) + ' ' + Math.min(v, def.target) + '/' + def.target; }
   const w = W * .5, x = W / 2 - w / 2, col = def.obj === OBJ_BOSS ? C_RED : WORLD_COLORS[def.world];
   glowText(label, W / 2, y + U * 1.5, U * 3.6, col, 1);
   rrPath(x, y + U * 3, x + w, y + U * 5, U); fillC(0x44FFFFFF); ctx.fill();
@@ -1850,6 +1861,7 @@ function drawObjective(y) {
   return y + U * 9;
 }
 function drawTimerBar(label, frac, col, y) {
+  label = T(label);
   const w = U * 22, x = W / 2 - w / 2; text(label, W / 2, y, U * 2.6, col);
   fillC(0x44FFFFFF); ctx.fillRect(x, y + U, w, U); fillC(col); ctx.fillRect(x, y + U, w * Math.max(0, Math.min(1, frac)), U); return y + U * 5.5;
 }
@@ -1919,13 +1931,35 @@ const HELP_TEXT = [
     [H_DOT, 'NAVES: nuevas al superar los niveles 5, 15, 30 y 50. Pinturas y estelas con estrellas o chatarra.']]],
 ];
 function openHelp() { helpScroll = 0; objs = []; pickups = []; bullets = []; ebullets = []; state = HELP; }
-function leaveSplash() { if (!store.get('help_seen', false)) { store.set('help_seen', true); openHelp(); } else state = MENU; }
+function leaveSplash() { if (store.get('lang', null) === null) { langFromSplash = true; state = LANGSEL; return; } if (!store.get('help_seen', false)) { store.set('help_seen', true); openHelp(); } else state = MENU; }
 function bodyFont(sz) { ctx.font = sz.toFixed(1) + 'px -apple-system, system-ui, "Segoe UI", Roboto, sans-serif'; }
 function wrapText(t, maxW) {
+  t = T(t);
+  // trozos: palabras separadas por espacios; en chino, cada carácter es un trozo
+  const tok = []; let cur = '', sp = false;
+  for (const ch of t) {
+    if (ch === ' ') { if (cur) { tok.push([cur, sp]); cur = ''; } sp = true; }
+    else if (isCJK(ch)) { if (cur) { tok.push([cur, sp]); cur = ''; sp = false; } tok.push([ch, sp]); sp = false; }
+    else cur += ch;
+  }
+  if (cur) tok.push([cur, sp]);
   const out = []; let line = '';
-  t.split(' ').forEach(w => { const cand = line ? line + ' ' + w : w; if (ctx.measureText(cand).width > maxW && line) { out.push(line); line = w; } else line = cand; });
+  tok.forEach(([w, s]) => { const cand = line ? line + (s ? ' ' : '') + w : w; const punct = w.length === 1 && '，。、！？；：）」』,.!?;:)'.includes(w); if (ctx.measureText(cand).width > maxW && line && !punct) { out.push(line); line = w; } else line = cand; });
   if (line) out.push(line); return out;
 }
+// ---- idioma ----
+let langFromSplash = false;
+function langButtonY(i) { return H * .42 + i * U * 16; }
+function chooseLang(i) { LANG = i; store.set('lang', i); document.documentElement.lang = ['es', 'en', 'zh'][i]; Sfx.play(Sfx.COIN); if (langFromSplash) { langFromSplash = false; leaveSplash(); } else goMenu(); }
+function drawLang() {
+  if (!langFromSplash) drawBackArrow();
+  glowText('ESQUIVA', W / 2, H * .16, U * 12, C_WHITE, 1); glowText('A R C A D E', W / 2, H * .16 + U * 7, U * 4, C_YELLOW, 1);
+  ['IDIOMA', 'LANGUAGE', '语言'].forEach((t, i) => glowText(t, W / 2, H * .28 + i * U * 5.5, U * 4, i === LANG ? C_CYAN : 0xCCFFFFFF, 1));
+  const cols = [C_YELLOW, C_CYAN, C_RED], keep = LANG;
+  for (let i = 0; i < 3; i++) { LANG = 0; drawButton(LANG_NAMES[i], W / 2, langButtonY(i), cols[i], i === keep || langFromSplash ? 1 : .55); }
+  LANG = keep;
+}
+function drawLangButton(x, y) { circle(x, y, U * 4.6, 0x55000000); glowCircle(x, y, U * 4.6, C_CYAN, U * .4, .8); font(U * 3.4); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; fillC(C_WHITE); ctx.fillText(LANG_CODES[LANG], x, y + U * 1.2); }
 // pantalla ACERCA DE
 function drawAbout() {
   drawBackArrow();
@@ -1933,7 +1967,7 @@ function drawAbout() {
   const ty = U * 32;
   glowText('ESQUIVA', W / 2, ty, U * 12, C_WHITE, 1); glowText('A R C A D E', W / 2, ty + U * 7, U * 4, C_YELLOW, 1);
   drawShip(W / 2, ty + U * 20, U * 5.5, Math.sin(clock * 1.3) * 8);
-  text('Versión ' + APP_VERSION, W / 2, ty + U * 36, U * 4, C_CYAN);
+  text(F('Versión {0}', APP_VERSION), W / 2, ty + U * 36, U * 4, C_CYAN);
   const paras = ['Arcade espacial: esquiva meteoritos, rayos y enemigos, dispara, recoge power-ups, mejora tu nave en el taller y supera los 100 niveles de la Aventura o llega lo más lejos posible en el Modo libre.',
     'Creado por Juampa.',
     'Colaboradores: Diego.',
@@ -1990,9 +2024,10 @@ function drawMenu() {
   drawStatusBar(ty + U * 15);
   const b = menuButtonsY();
   drawButton('MODO AVENTURA', W / 2, b[0], C_MAGENTA, .75 + .25 * Math.sin(clock * 5));
-  drawButton(freeSnap ? 'LIBRE · NIVEL ' + freeSnap.level : 'MODO LIBRE', W / 2, b[2], C_CYAN, 1); drawButton('TALLER', W / 2, b[3], C_ORANGE, 1);
+  drawButton(freeSnap ? F('LIBRE · NIVEL {0}', freeSnap.level) : 'MODO LIBRE', W / 2, b[2], C_CYAN, 1); drawButton('TALLER', W / 2, b[3], C_ORANGE, 1);
   drawButton('RÉCORDS', W / 2, b[4], C_YELLOW, 1); drawButton('CÓMO JUGAR', W / 2, b[5], C_PURPLE, 1); drawButton('ACERCA DE', W / 2, b[6], 0xFF9AA4B8, 1);
   drawSpeaker(U * 8, U * 8, U * 3, !Sfx.muted);
+  drawLangButton(U * 8, U * 21);
   if (P.chestAvailable()) drawChest(W - U * 9, U * 9, U * 4.2);
   text(COPYRIGHT, W / 2, H - U * 3, U * 3, 0x99FFFFFF);
   if (freeAsk && freeSnap) drawFreeAsk();
@@ -2001,15 +2036,15 @@ function drawStatusBar(cy) {
   const cores = P.cores(), turbo = P.turbo(), shown = Math.max(MAX_CORES, cores), sp = U * 5.2, x0 = W / 2 - (shown - 1) * sp / 2;
   for (let i = 0; i < shown; i++) drawBolt(x0 + i * sp, cy, U * 2.2, turbo ? hsv(clock * 120 + i * 40, .7, 1) : i < cores ? (i >= MAX_CORES ? C_MAGENTA : C_YELLOW) : 0xFF555B66);
   let sub, subCol = 0xBBFFFFFF;
-  if (turbo) { sub = 'TURBO: cargas infinitas ' + mmss(P.turboLeft()); subCol = C_MAGENTA; }
+  if (turbo) { sub = F('TURBO: cargas infinitas {0}', mmss(P.turboLeft())); subCol = C_MAGENTA; }
   else if (cores >= MAX_CORES) sub = cores > MAX_CORES ? '¡SOBRECARGA!' : 'Cargas llenas';
-  else sub = '+1 carga en ' + mmss(P.msToNext());
-  if (prog.streak >= 2) sub += '  ·  racha ' + prog.streak;
+  else sub = F('+1 carga en {0}', mmss(P.msToNext()));
+  if (prog.streak >= 2) sub = T(sub) + F('  ·  racha {0}', prog.streak);
   text(sub, W / 2, cy + U * 5.5, U * 2.8, subCol);
   drawGear(U * 6, cy + U * 10.5, U * 1.7, C_SILVER); text(String(prog.scrap), U * 9.5, cy + U * 11.6, U * 3.2, C_SILVER, 'left');
   drawStarIcon(W - U * 21, cy + U * 10.5, U * 2, C_YELLOW); text(P.totalStars() + '/' + P.maxStars(), W - U * 17.5, cy + U * 11.6, U * 3.2, C_YELLOW, 'left');
 }
-function openChestUi() { const g = P.openChest(); if (g > 0) { toast = 'Cofre: +' + g + ' chatarra y +1 carga (día ' + prog.chestStreak + ')'; toastT = 3.5; Sfx.play(Sfx.LEVEL); explode(W - U * 9, U * 9, C_YELLOW, 40); } }
+function openChestUi() { const g = P.openChest(); if (g > 0) { toast = F('Cofre diario: +{0} chatarra y +1 carga (día {1})', g, prog.chestStreak); toastT = 3.5; Sfx.play(Sfx.LEVEL); explode(W - U * 9, U * 9, C_YELLOW, 40); } }
 
 function drawSplash() {
   const t = splashT, a = Math.min(1, t / .8) * Math.min(1, Math.max(0, (3.2 - t) / .5)), sc = .85 + .15 * Math.min(1, t / .8);
@@ -2047,9 +2082,9 @@ function drawOver() {
   text('PUNTOS', W / 2, H * .28, U * 3.6, withAlpha(C_WHITE, .7 * a));
   glowText(String(Math.floor(score)), W / 2, H * .28 + U * 13, U * 13, C_WHITE, a);
   if (newRecord && Math.floor(clock * 3) % 2 === 0) glowText('¡NUEVO RÉCORD!', W / 2, H * .28 + U * 22, U * 5.5, C_YELLOW, a);
-  text('MODO LIBRE · NIVEL ' + level + ' · ' + kills + ' DERRIBOS', W / 2, H * .28 + U * 31, U * 3.8, withAlpha(C_CYAN, a));
+  text(F('MODO LIBRE · NIVEL {0} · {1} DERRIBOS', level, kills), W / 2, H * .28 + U * 31, U * 3.8, withAlpha(C_CYAN, a));
   if (uploadMsg) text(uploadMsg, W / 2, H * .28 + U * 38, U * 3.1, withAlpha(uploadColor, a));
-  if (freeScrap > 0) { drawGear(W / 2 - U * 14, H * .28 + U * 43, U * 1.8, C_SILVER); text('+' + freeScrap + ' chatarra', W / 2 - U * 10.5, H * .28 + U * 44.2, U * 3.4, withAlpha(C_SILVER, a), 'left'); }
+  if (freeScrap > 0) { drawGear(W / 2 - U * 14, H * .28 + U * 43, U * 1.8, C_SILVER); text(F('+{0} chatarra', freeScrap), W / 2 - U * 10.5, H * .28 + U * 44.2, U * 3.4, withAlpha(C_SILVER, a), 'left'); }
   if (overT > 1.2) { const b = overButtons(); if (b[0] > 0) drawButton('GUARDAR', W / 2, b[0], C_GREEN, 1); drawButton('REINTENTAR', W / 2, b[1], C_MAGENTA, .75 + .25 * Math.sin(clock * 5)); drawButton('MENÚ', W / 2, b[2], C_CYAN, 1); }
 }
 function recTabX() { return [W * .3, W * .7]; }
@@ -2063,7 +2098,7 @@ function drawAdvRecords(top) {
   let total = 0; lv.forEach(n => { total += headH + REC.levelTop(recTab, n).length * rowH + gap; });
   recMaxScroll = Math.max(0, total - (bottom - top)); recScroll = Math.max(0, Math.min(recScroll, recMaxScroll));
   if (!lv.length) {
-    const m = !REC.hasServer() ? 'Sin servidor de récords' : REC.serverOld ? 'Actualiza el servidor (Code.gs)' : !REC.levelsLoaded ? 'Cargando…' : 'Aún no hay récords en ' + MODE_NAMES[recTab];
+    const m = !REC.hasServer() ? 'Sin servidor de récords' : REC.serverOld ? 'Actualiza el servidor (Code.gs)' : !REC.levelsLoaded ? 'Cargando…' : F('Aún no hay récords en {0}', T(MODE_NAMES[recTab]));
     text(m, W / 2, top + U * 14, U * 4, 0xCCFFFFFF);
     if (REC.levelsLoaded) text('¡Supera un nivel y estrena el podio!', W / 2, top + U * 21, U * 3, 0x88FFFFFF);
     return;
@@ -2076,8 +2111,8 @@ function drawAdvRecords(top) {
     if (y + blockH > top && y < bottom) {
       const d = levelDef(n), wc = d.obj === OBJ_BOSS ? C_RED : WORLD_COLORS[d.world];
       rrPath(U * 4, y, W - U * 4, y + blockH, U * 2.5); fillC(withAlpha(wc, .08)); ctx.fill(); strokeC(withAlpha(wc, .45), U * .3); ctx.stroke();
-      text('NIVEL ' + n, U * 7, y + U * 4.8, U * 3.6, wc, 'left');
-      text('Mundo ' + (d.world + 1) + ' · ' + WORLDS[d.world], W - U * 7, y + U * 4.6, U * 2.7, 0x99FFFFFF, 'right');
+      text(F('NIVEL {0}', n), U * 7, y + U * 4.8, U * 3.6, wc, 'left');
+      text(F('Mundo {0} · {1}', d.world + 1, T(WORLDS[d.world])), W - U * 7, y + U * 4.6, U * 2.7, 0x99FFFFFF, 'right');
       l.forEach((r, i) => {
         const ry = y + headH + i * rowH + U * 3.8, mine = me && String(r.nombre).toUpperCase() === me.toUpperCase();
         if (mine) { rrPath(U * 5, ry - U * 4.2, W - U * 5, ry + U * 4.2, U * 1.5); fillC(withAlpha(C_GREEN, .14)); ctx.fill(); }
@@ -2087,7 +2122,7 @@ function drawAdvRecords(top) {
         text(fmtPts(r.puntos), W - U * 7, ry, U * 3.5, mine ? C_GREEN : C_WHITE, 'right');
         // segunda línea: estrellas, tiempo y golpes
         for (let k = 0; k < 3; k++) drawStarIcon(U * 15 + k * U * 3, ry + U * 2.6, U * 1.1, k < r.estrellas ? C_YELLOW : 0x44FFFFFF);
-        const g = r.golpes || 0; text('⏱ ' + fmtTime(r.tiempo || 0) + ' · ' + g + (g === 1 ? ' golpe' : ' golpes'), U * 24, ry + U * 3.4, U * 2.5, 0xAAFFFFFF, 'left');
+        const g = r.golpes || 0; text(F(g === 1 ? '⏱ {0} · {1} golpe' : '⏱ {0} · {1} golpes', fmtTime(r.tiempo || 0), g), U * 24, ry + U * 3.4, U * 2.5, 0xAAFFFFFF, 'left');
       });
     }
     y += blockH + gap;
@@ -2118,11 +2153,11 @@ function drawRecords() {
     const col = i === highlightRank ? C_GREEN : i === 0 ? C_YELLOW : i === 1 ? 0xFFDDE6F0 : i === 2 ? 0xFFE09A5A : C_WHITE;
     const d = new Date(r.date), ds = (d.getDate() < 10 ? '0' : '') + d.getDate() + '/' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2);
     text(String(i + 1), cR, y, fs, col, 'left'); text(r.name, cN, y, fs, col, 'left'); text(String(r.score), cS, y, fs, col, 'right'); text(String(r.level), cL, y, fs, col, 'right'); text(ds, cD, y, fs, col, 'right');
-    text(r.kills + ' derribos', cN, y + U * 3, U * 2.4, withAlpha(col, .55), 'left'); y += U * 8.2;
+    text(F('{0} derribos', r.kills), cN, y + U * 3, U * 2.4, withAlpha(col, .55), 'left'); y += U * 8.2;
   });
   let st = REC.status, stc = C_YELLOW;
   if (!st) { st = REC.online ? 'Clasificación online compartida' : REC.hasServer() ? 'Récords de este dispositivo' : 'Récords de este dispositivo · rueda: online'; stc = 0x88FFFFFF; }
-  if (REC.pending.length && REC.hasServer()) st = REC.pending.length + ' pendiente(s) de enviar · ' + st;
+  if (REC.pending.length && REC.hasServer()) st = F('{0} pendiente(s) de enviar · {1}', REC.pending.length, T(st));
   text(st, W / 2, H * .9 - U * 10, U * 2.8, stc);
   drawButton('VOLVER', W / 2, H * .9, C_CYAN, 1);
 }
@@ -2211,7 +2246,7 @@ function drawMap() {
   for (let n = 1; n <= LEVELS; n++) {
     const x = nodeX(n), y = nodeY(n); if (y < -U * 15 || y > H + U * 15) continue;
     const w = Math.floor((n - 1) / 5), wc = WORLD_COLORS[w], bossN = n % 5 === 0, r = bossN ? U * 7.5 : U * 5.5, locked = n > cur;
-    if (n % 5 === 1) { const lb = 'MUNDO ' + (w + 1) + ' · ' + WORLDS[w].toUpperCase(); font(U * 2.7); const lw = ctx.measureText(lb).width + U * 5, lx = W / 2 - nodeX(n) > 0 ? W * .66 : W * .34, ly = y + U * 12.8;
+    if (n % 5 === 1) { const lb = F('MUNDO {0} · {1}', w + 1, T(WORLDS[w]).toUpperCase()); font(U * 2.7); const lw = ctx.measureText(lb).width + U * 5, lx = W / 2 - nodeX(n) > 0 ? W * .66 : W * .34, ly = y + U * 12.8;
       rrPath(lx - lw / 2, ly - U * 3, lx + lw / 2, ly + U * 1.4, U * 2.2); fillC(0xCC070A16); ctx.fill(); strokeC(withAlpha(wc, locked ? .3 : .7), U * .3); ctx.stroke(); text(lb, lx, ly, U * 2.7, withAlpha(wc, locked ? .45 : 1)); }
     if (locked) { circle(x, y, r, 0xFF22252E); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); strokeC(0xFF555B66, U * .5); ctx.stroke(); drawLock(x, y); continue; }
     const isCur = n === cur && P.starsOf(n, aDiff) === 0;
@@ -2242,17 +2277,17 @@ function drawLevelCard(n) {
   const d = levelDef(n, aDiff), wc = d.obj === OBJ_BOSS ? C_RED : WORLD_COLORS[d.world], cr = cardRect();
   rrPath(cr[0], cr[1], cr[2], cr[3], U * 5); fillC(0xF0101526); ctx.fill(); strokeC(wc, U * .6); ctx.stroke();
   const y = cr[1] + U * 11;
-  glowText(d.obj === OBJ_BOSS ? PROTECTORS[d.world % PROTECTORS.length] : 'NIVEL ' + n, W / 2, y, U * 8, wc, 1);
-  text('Mundo ' + (d.world + 1) + ' · ' + WORLDS[d.world], W / 2, y + U * 6, U * 3, withAlpha(wc, .8));
+  glowText(d.obj === OBJ_BOSS ? PROTECTORS[d.world % PROTECTORS.length] : F('NIVEL {0}', n), W / 2, y, U * 8, wc, 1);
+  text(F('Mundo {0} · {1}', d.world + 1, T(WORLDS[d.world])), W / 2, y + U * 6, U * 3, withAlpha(wc, .8));
   { const mcol = aDiff === 0 ? C_YELLOW : C_RED; font(U * 2.6); const pw = ctx.measureText(MODE_NAMES[aDiff]).width + U * 4; rrPath(cr[2] - U * 3 - pw, cr[1] + U * 2.5, cr[2] - U * 3, cr[1] + U * 7, U * 2.2); fillC(withAlpha(mcol, .25)); ctx.fill(); text(MODE_NAMES[aDiff], cr[2] - U * 3 - pw / 2, cr[1] + U * 5.7, U * 2.6, mcol); }
   const st = P.starsOf(n, aDiff); for (let k = 0; k < 3; k++) drawStarIcon(W / 2 + (k - 1) * U * 9, y + U * 14, U * 3.5, k < st ? C_YELLOW : 0x44FFFFFF);
   text(goal(d), W / 2, y + U * 25, U * 3.8, C_WHITE);
   if (d.noGun) { const nt = d.obj === OBJ_MAZE ? 'Sin armas · cada choque con la pared: -1 escudo' : 'Sin armas: solo esquivar'; font(U * 3.3); drawNoGun(W / 2 - ctx.measureText(nt).width / 2 - U * 4, y + U * 30, U * 1.6); text(nt, W / 2, y + U * 31, U * 3.3, C_ORANGE); }
-  else text(d.obj === OBJ_MAZE && d.bugs ? '¡Arañas que disparan! · choque con la pared: -1 escudo' : d.obj === OBJ_SQUAD ? 'Cazas blindados en formación que bajan en picado' : d.obj === OBJ_BOSS ? 'Protector Galáctico del mundo ' + (d.world + 1) : d.obj === OBJ_RESCUE ? 'Los disparos enemigos las rompen: 3 rotas y fallas' : d.obj === OBJ_ESCORT ? 'Que no destruyan al carguero aliado' : d.obj === OBJ_CHASE ? 'Suelta minas al huir · si se acaba el tiempo, escapa' : d.obj === OBJ_MOTHER ? d.turrets + ' torretas protegen el núcleo' : d.obj === OBJ_HOLE ? 'Su gravedad te atrae · no toques el centro' : d.obj === OBJ_NEBULA ? 'Solo verás lo que tengas cerca' : d.obj === OBJ_FUEL ? 'La energía se gasta sola · recoge celdas verdes' : d.hits === 1 ? (prog.up[U_EXTRA] > 0 ? 'Un golpe y fuera · tus ' + prog.up[U_EXTRA] + ' escudos extra paran golpes' : 'Un solo golpe y fuera') : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : (d.hits + prog.up[U_EXTRA]) + ' escudos · estrellas = escudos que conserves', W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
+  else text(d.obj === OBJ_MAZE && d.bugs ? '¡Arañas que disparan! · choque con la pared: -1 escudo' : d.obj === OBJ_SQUAD ? 'Cazas blindados en formación que bajan en picado' : d.obj === OBJ_BOSS ? F('Protector Galáctico del mundo {0}', d.world + 1) : d.obj === OBJ_RESCUE ? 'Los disparos enemigos las rompen: 3 rotas y fallas' : d.obj === OBJ_ESCORT ? 'Que no destruyan al carguero aliado' : d.obj === OBJ_CHASE ? 'Suelta minas al huir · si se acaba el tiempo, escapa' : d.obj === OBJ_MOTHER ? F('{0} torretas protegen el núcleo', d.turrets) : d.obj === OBJ_HOLE ? 'Su gravedad te atrae · no toques el centro' : d.obj === OBJ_NEBULA ? 'Solo verás lo que tengas cerca' : d.obj === OBJ_FUEL ? 'La energía se gasta sola · recoge celdas verdes' : d.hits === 1 ? (prog.up[U_EXTRA] > 0 ? F('Un golpe y fuera · tus {0} escudos extra paran golpes', prog.up[U_EXTRA]) : 'Un solo golpe y fuera') : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : F('{0} escudos · estrellas = escudos que conserves', d.hits + prog.up[U_EXTRA]), W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
   { const xm = aDiff === M_EXPERT ? 1.5 : 1, timed = d.timeLimit > 0 || d.obj === OBJ_BOSS;
-    text(st === 0 ? 'Primera vez: +' + Math.round(firstWinScrap(n, 1) * xm) + ' a +' + Math.round(firstWinScrap(n, 3) * xm) + ' chatarra' + (timed ? ' · ¡bonus por rapidez!' : ' · bonus si no te dan')
+    text(st === 0 ? F(timed ? 'Primera vez: +{0} a +{1} chatarra · ¡bonus por rapidez!' : 'Primera vez: +{0} a +{1} chatarra · bonus si no te dan', Math.round(firstWinScrap(n, 1) * xm), Math.round(firstWinScrap(n, 3) * xm))
       : timed ? 'Termina antes para sumar bonus de rapidez' : 'Sin golpes: bonus de puntos', W / 2, y + U * 36, U * 2.8, 0xAAFFFFFF); }
-  { const lr = REC.levelRec(aDiff, n), rl = lr ? 'Récord: ' + fmtPts(lr.puntos) + ' · ' + lr.nombre + ' · ' + fmtTime(lr.tiempo || 0) : REC.serverOld ? 'Récord: actualiza el servidor (Code.gs)' : REC.levelsLoaded ? 'Récord: nadie todavía, ¡sé el primero!' : REC.hasServer() ? 'Récord: cargando…' : '', mine = lr && lr.nombre === myName();
+  { const lr = REC.levelRec(aDiff, n), rl = lr ? F('Récord: {0} · {1} · {2}', fmtPts(lr.puntos), lr.nombre, fmtTime(lr.tiempo || 0)) : REC.serverOld ? 'Récord: actualiza el servidor (Code.gs)' : REC.levelsLoaded ? 'Récord: nadie todavía, ¡sé el primero!' : REC.hasServer() ? 'Récord: cargando…' : '', mine = lr && lr.nombre === myName();
     if (mine) { font(U * 3.3); drawCrown(W / 2 - ctx.measureText(rl).width / 2 - U * 3.5, y + U * 40.3, U * 1.6); }
     text(rl, W / 2, y + U * 41.5, U * 3.3, mine ? C_YELLOW : 0xDDFFFFFF); }
   const by = cr[3] - U * 28;
@@ -2262,7 +2297,7 @@ function drawLevelCard(n) {
   } else {
     text('Sin cargas de energía', W / 2, by - U * 9, U * 3.4, C_RED);
     if (P.rechargeAvailable()) { drawButton('RETO DE RECARGA', W / 2, by, C_YELLOW, .75 + .25 * Math.sin(clock * 5)); text('20 s sin armas y sin fallar: +1 carga', W / 2, by + U * 9.5, U * 2.6, 0x99FFFFFF); }
-    else { text('+1 carga en ' + mmss(P.msToNext()), W / 2, by, U * 3, 0xCCFFFFFF); text('Nuevo reto de recarga en ' + mmss(P.rechargeWait()), W / 2, by + U * 5, U * 3, 0xCCFFFFFF); }
+    else { text(F('+1 carga en {0}', mmss(P.msToNext())), W / 2, by, U * 3, 0xCCFFFFFF); text(F('Nuevo reto de recarga en {0}', mmss(P.rechargeWait())), W / 2, by + U * 5, U * 3, 0xCCFFFFFF); }
   }
   drawButton('CERRAR', W / 2, cr[3] - U * 10, 0xFF888FA0, 1);
 }
@@ -2277,13 +2312,13 @@ function drawLevelEnd() {
   if (endWin) {
     if (!rech) for (let k = 0; k < 3; k++) { const at = .5 + k * .45, on = k < endStars && endT >= at; let sc = on ? Math.min(1.25, .6 + (endT - at) * 3) : 1; if (on && endT - at > .2) sc = 1; drawStarIcon(W / 2 + (k - 1) * U * 18, y - (k === 1 ? U * 3 : 0), U * 7 * sc, on ? C_YELLOW : 0x33FFFFFF); }
     else drawBolt(W / 2, y, U * 7, C_YELLOW);
-    y += U * 14; text('⏱ ' + fmtTime(endTime) + '  ·  ' + hitsTaken + (hitsTaken === 1 ? ' golpe' : ' golpes') + '  ·  ' + kills + ' derribos', W / 2, y, U * 3.2, withAlpha(0xCCFFFFFF, a)); y += U * 5.5;
-    if (!rech && (endSpeedBonus > 0 || endCleanBonus > 0)) { let bl = fmtPts(endBase) + ' pts'; if (endSpeedBonus > 0) bl += '  + ' + fmtPts(endSpeedBonus) + ' rapidez'; if (endCleanBonus > 0) bl += '  + ' + fmtPts(endCleanBonus) + ' intacto'; text(bl, W / 2, y, U * 3, withAlpha(0xAAFFFFFF, a)); y += U * 6; }
-    glowText('TOTAL ' + fmtPts(score), W / 2, y + U * .5, U * 5, C_WHITE, a); y += U * 8;
+    y += U * 14; text(F(hitsTaken === 1 ? '⏱ {0}  ·  {1} golpe  ·  {2} derribos' : '⏱ {0}  ·  {1} golpes  ·  {2} derribos', fmtTime(endTime), hitsTaken, kills), W / 2, y, U * 3.2, withAlpha(0xCCFFFFFF, a)); y += U * 5.5;
+    if (!rech && (endSpeedBonus > 0 || endCleanBonus > 0)) { let bl = F('{0} pts', fmtPts(endBase)); if (endSpeedBonus > 0) bl += F('  + {0} rapidez', fmtPts(endSpeedBonus)); if (endCleanBonus > 0) bl += F('  + {0} intacto', fmtPts(endCleanBonus)); text(bl, W / 2, y, U * 3, withAlpha(0xAAFFFFFF, a)); y += U * 6; }
+    glowText(F('TOTAL {0}', fmtPts(score)), W / 2, y + U * .5, U * 5, C_WHITE, a); y += U * 8;
     if (endLvMsg) { text(endLvMsg, W / 2, y, U * (endLvRecord ? 4.2 : 3.2), endLvRecord ? (Math.floor(clock * 4) % 2 === 0 ? C_YELLOW : C_ORANGE) : 0xCCFFFFFF); y += U * 7; }
     if (endRew && endT > 1.6) {
-      drawGear(W / 2 - U * 15, y - U * 1.2, U * 2, C_SILVER); text('+' + endRew.scrap + ' chatarra', W / 2 + U * 2, y, U * 4, C_SILVER); y += U * 7;
-      if (endRew.overload) { text('¡Racha de ' + prog.streak + '! +1 carga extra (SOBRECARGA)', W / 2, y, U * 3.4, C_MAGENTA); y += U * 6; }
+      drawGear(W / 2 - U * 15, y - U * 1.2, U * 2, C_SILVER); text(F('+{0} chatarra', endRew.scrap), W / 2 + U * 2, y, U * 4, C_SILVER); y += U * 7;
+      if (endRew.overload) { text(F('¡Racha de {0}! +1 carga extra (SOBRECARGA)', prog.streak), W / 2, y, U * 3.4, C_MAGENTA); y += U * 6; }
       if (endRew.turbo) { text('MODO TURBO: 30 min de cargas infinitas', W / 2, y, U * 3.4, hsv(clock * 120, .7, 1)); y += U * 6; }
       for (const u of endRew.unlocks) { text('¡' + u + '!', W / 2, y, U * 3.4, C_GREEN); y += U * 6; }
       if (endRew.unlocks.length) text('Equípala en el TALLER', W / 2, y, U * 2.8, 0xAAFFFFFF);
@@ -2293,8 +2328,8 @@ function drawLevelEnd() {
     const w = W * .6, x = W / 2 - w / 2; rrPath(x, y, x + w, y + U * 3, U * 1.5); fillC(0x44FFFFFF); ctx.fill();
     const fw = w * Math.min(1, endProgress * Math.min(1, endT * 1.5)); if (fw > 1) { rrPath(x, y, x + fw, y + U * 3, U * 1.5); fillC(endProgress >= .8 ? C_ORANGE : C_RED); ctx.fill(); }
     strokeC(C_YELLOW, U * .4); ctx.beginPath(); ctx.moveTo(x + w * .8, y - U); ctx.lineTo(x + w * .8, y + U * 4); ctx.stroke();
-    text(Math.floor(endProgress * 100) + ' % del objetivo', W / 2, y + U * 9, U * 3.4, C_WHITE); y += U * 17;
-    if (rech) text('Próximo reto en ' + mmss(P.rechargeWait()), W / 2, y, U * 3.4, 0xCCFFFFFF);
+    text(F('{0} % del objetivo', Math.floor(endProgress * 100)), W / 2, y + U * 9, U * 3.4, C_WHITE); y += U * 17;
+    if (rech) text(F('Próximo reto en {0}', mmss(P.rechargeWait())), W / 2, y, U * 3.4, 0xCCFFFFFF);
     else if (P.turbo()) text('TURBO: no pierdes carga', W / 2, y, U * 3.4, C_MAGENTA);
     else if (endCasi) text('Llegaste al 80 %: ¡no pierdes carga!', W / 2, y, U * 3.4, C_ORANGE);
     else text('-1 carga de energía', W / 2, y, U * 3.4, C_RED);
@@ -2321,7 +2356,7 @@ function drawGarage() {
   const py0 = H * .21; glowCircle(W / 2, py0, U * 15, paintColor(prog.paint), U * .3, .35);
   drawShip(W / 2, py0, pr * 2.6, Math.sin(clock * 1.5) * 10, prog.hull === 4 ? 0 : prog.hull);
   if (P.droneInterval() > 0) drawDrone(W / 2 - pr * 4.5, py0 + pr * 1.5 + Math.sin(clock * 3) * U);
-  text(HULLS[prog.hull] + ' · ' + PAINTS[prog.paint] + ' · estela ' + TRAILS[prog.trail], W / 2, H * .21 + U * 20, U * 3, 0xCCFFFFFF);
+  text(F('{0} · {1} · estela {2}', T(HULLS[prog.hull]), T(PAINTS[prog.paint]), T(TRAILS[prog.trail])), W / 2, H * .21 + U * 20, U * 3, 0xCCFFFFFF);
   const tabs = ['MEJORAS', 'NAVE', 'PINTURA', 'ESTELA'], tY = H * .33;
   tabs.forEach((t, i) => { const tx = W * (.125 + .25 * i); rrPath(tx - W * .115, tY - U * 4, tx + W * .115, tY + U * 4, U * 3); fillC(withAlpha(C_ORANGE, i === garageTab ? .3 : .07)); ctx.fill(); strokeC(withAlpha(C_ORANGE, i === garageTab ? 1 : .35), U * .45); ctx.stroke(); text(t, tx, tY + U * 1.1, U * 3, i === garageTab ? C_WHITE : 0x99FFFFFF); });
   if (garageTab === 0) UP_CATS.forEach((c, i) => { const cx = W * (.125 + .25 * i), cy = upCatY(), on = i === upCat; rrPath(cx - W * .11, cy - U * 2.8, cx + W * .11, cy + U * 2.8, U * 2.8); fillC(on ? 0x33FFFFFF : 0x0FFFFFFF); ctx.fill(); if (on) { strokeC(C_WHITE, U * .3); ctx.stroke(); } text(c, cx, cy + U * .9, U * 2.5, on ? C_WHITE : 0x88FFFFFF); });
@@ -2332,21 +2367,21 @@ function drawGarage() {
     if (garageTab === 1) {
       name = HULLS[i]; desc = HULL_DESC[i]; const un = P.hullUnlocked(i);
       if (un) drawShip(ix, y + U * .5, pr * .85, 0, i === 4 ? 0 : i); else drawLock(ix, y);
-      status = eq ? 'EQUIPADA' : un ? 'EQUIPAR' : 'Nivel ' + HULL_REQ[i]; stCol = eq ? C_ORANGE : un ? C_GREEN : 0x88FFFFFF;
+      status = eq ? 'EQUIPADA' : un ? 'EQUIPAR' : F('Nivel {0}', HULL_REQ[i]); stCol = eq ? C_ORANGE : un ? C_GREEN : 0x88FFFFFF;
     } else if (garageTab === 2) {
       name = PAINTS[i]; circle(ix, y, U * 3, paintColor(i)); const own = P.paintOwned(i), p0 = PAINT_PRICE[i];
-      status = eq ? 'EQUIPADA' : own ? 'EQUIPAR' : p0 < 0 ? (-p0) + ' estrellas' : p0 + ' chatarra'; stCol = eq ? C_ORANGE : own ? C_GREEN : p0 > 0 && prog.scrap >= p0 ? C_YELLOW : 0x88FFFFFF;
+      status = eq ? 'EQUIPADA' : own ? 'EQUIPAR' : p0 < 0 ? F('{0} estrellas', -p0) : F('{0} chatarra', p0); stCol = eq ? C_ORANGE : own ? C_GREEN : p0 > 0 && prog.scrap >= p0 ? C_YELLOW : 0x88FFFFFF;
     } else if (garageTab === 3) {
       name = TRAILS[i]; const tc = TRAIL_COLORS[i], c0 = tc[0] === 0 ? hsv(clock * 200, .9, 1) : tc[0], c1 = tc[1] === 0 ? hsv(clock * 200 + 60, .4, 1) : tc[1];
       polyPath([ix - U * 2.2, y - U * 3, ix, y + U * 3.5, ix + U * 2.2, y - U * 3]); fillC((c0 | 0xFF000000) >>> 0); ctx.fill(); circle(ix, y - U, U * 1.1, c1);
       const own = P.trailOwned(i), p0 = TRAIL_PRICE[i];
-      status = eq ? 'EQUIPADA' : own ? 'EQUIPAR' : p0 < 0 ? (-p0) + ' estrellas' : p0 + ' chatarra'; stCol = eq ? C_ORANGE : own ? C_GREEN : p0 > 0 && prog.scrap >= p0 ? C_YELLOW : 0x88FFFFFF;
+      status = eq ? 'EQUIPADA' : own ? 'EQUIPAR' : p0 < 0 ? F('{0} estrellas', -p0) : F('{0} chatarra', p0); stCol = eq ? C_ORANGE : own ? C_GREEN : p0 > 0 && prog.scrap >= p0 ? C_YELLOW : 0x88FFFFFF;
     } else {
       const u = UP_BY_CAT[upCat][i], lv = prog.up[u], mx = UP_MAX[u], bw = U * 2.2, gap = U * .8, bx0 = ix - (mx * bw + (mx - 1) * gap) / 2;
       name = UPGRADES[u]; desc = UPGRADE_DESC[u];
       for (let k = 0; k < mx; k++) { fillC(k < lv ? C_ORANGE : 0x44FFFFFF); ctx.fillRect(bx0 + k * (bw + gap), y - U * 1.2, bw, U * 2.4); }
       const price = lv >= mx ? 0 : upgradePrice(u, lv);
-      status = lv >= mx ? 'MÁX' : price + ' chatarra'; stCol = lv >= mx ? C_ORANGE : prog.scrap >= price ? C_YELLOW : 0x88FFFFFF;
+      status = lv >= mx ? 'MÁX' : F('{0} chatarra', price); stCol = lv >= mx ? C_ORANGE : prog.scrap >= price ? C_YELLOW : 0x88FFFFFF;
     }
     text(name, U * 18, y + (desc === null ? U * 1.2 : -U * .3), U * 3.4, C_WHITE, 'left');
     if (desc) text(desc, U * 18, y + U * 3, U * 2.3, 0x99FFFFFF, 'left');
@@ -2382,9 +2417,13 @@ cv.addEventListener('pointerdown', e => {
     if (inButton(x, y, W / 2, H * .5)) resumeFree();
     else if (inButton(x, y, W / 2, H * .5 + U * 15)) { freeSnap = null; startGame(); }
     else freeAsk = false;
+  } else if (state === LANGSEL) {
+    for (let i = 0; i < 3; i++) if (inButton(x, y, W / 2, langButtonY(i))) { chooseLang(i); break; }
+    if (!langFromSplash && dist(x, y, U * 8, U * 8) < U * 7) goMenu();
   } else if (state === MENU) {
     const b = menuButtonsY();
-    if (dist(x, y, U * 8, U * 8) < U * 8) { Sfx.muted = !Sfx.muted; store.set('muted', Sfx.muted); Sfx.play(Sfx.COIN); }
+    if (dist(x, y, U * 8, U * 21) < U * 6) { Sfx.play(Sfx.COIN); state = LANGSEL; }
+    else if (dist(x, y, U * 8, U * 8) < U * 8) { Sfx.muted = !Sfx.muted; store.set('muted', Sfx.muted); Sfx.play(Sfx.COIN); }
     else if (P.chestAvailable() && dist(x, y, W - U * 9, U * 9) < U * 8) openChestUi();
     else if (inButton(x, y, W / 2, b[0])) openMap();
     else if (inButton(x, y, W / 2, b[2])) { if (freeSnap) { freeAsk = true; Sfx.play(Sfx.NEAR); } else startGame(); }
@@ -2402,7 +2441,7 @@ cv.addEventListener('pointerdown', e => {
     else if (y > U * 27 && y < U * 35) {
       mapDrag = true;
       for (let i = 0; i < 2; i++) if (Math.abs(x - advTabX(i)) < W * .2 && aDiff !== i) {
-        if (i === M_EXPERT && !P.expertUnlocked()) { Sfx.play(Sfx.HIT); toast = 'EXPERTO: supera el nivel ' + LEVELS + ' para desbloquearlo'; toastT = 2.4; continue; }
+        if (i === M_EXPERT && !P.expertUnlocked()) { Sfx.play(Sfx.HIT); toast = F('EXPERTO: supera el nivel {0} para desbloquearlo', LEVELS); toastT = 2.4; continue; }
         aDiff = i; store.set('amode', i); Sfx.play(Sfx.NEAR); toast = i === 0 ? 'Aventura NORMAL' : 'EXPERTO: más difícil · chatarra x1,5'; toastT = 2.4;
         mapScroll = clampScroll((P.maxUnlocked(aDiff) - 1) * U * 20 - H * .3);
       }
@@ -2466,7 +2505,7 @@ cv.addEventListener('pointerup', e => {
   if (state === HELP && Math.abs(y - helpDownY) < U * 2 && inButton(x, y, W / 2, H - U * 10)) { Sfx.play(Sfx.COIN); goMenu(); }
   if (state === MAP && mapInfo <= 0 && !mapDrag && y > U * 35) {
     const cur = P.maxUnlocked(aDiff);
-    for (let n = 1; n <= LEVELS; n++) if (dist(x, y, nodeX(n), nodeY(n)) < U * 8) { if (n <= cur) { mapInfo = n; Sfx.play(Sfx.NEAR); } else { toast = 'Supera el nivel ' + (n - 1) + ' para desbloquearlo'; toastT = 2; } break; }
+    for (let n = 1; n <= LEVELS; n++) if (dist(x, y, nodeX(n), nodeY(n)) < U * 8) { if (n <= cur) { mapInfo = n; Sfx.play(Sfx.NEAR); } else { toast = F('Supera el nivel {0} para desbloquearlo', n - 1); toastT = 2; } break; }
   }
   touching = false;
 });
