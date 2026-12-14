@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.8.3';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.8.4';
 // nombre por defecto en el idioma actual (si el guardado es el genérico de otro idioma, se traduce)
 function defName(n) { n = (n || '').trim(); return (!n || n === 'JUGADOR' || n === 'PLAYER' || n === '玩家') ? T('JUGADOR') : n; }
 const cv = document.getElementById('c');
@@ -425,25 +425,30 @@ loadFaces();
 //  RÉCORDS: clasificación online (Google Apps Script) o, sin conexión, locales
 // =====================================================================
 const REC = {
-  // listas del modo libre; desde la v3.0 el modo libre usa solo 'libre' (índice 3)
-  KEYS: ['facil', 'normal', 'dificil', 'libre', 'libre3d'], FREE: 3, FREE3D: 4, MAX: 10, DEFAULT_URL: 'https://script.google.com/macros/s/AKfycbzfh_TxZWCefIgPWmMGJVAtsGrjHIKasIQqOqbxrEaQVS0CgegLUZQJnL3Oa7wwz9goSg/exec',
+  // modo LIBRE: listas internas FREE (2D) y FREE3D (3D); en el servidor (Code.gs v5) son "2d" y "3d"
+  FREE: 3, FREE3D: 4, MAX: 10, DEFAULT_URL: 'https://script.google.com/macros/s/AKfycbzfh_TxZWCefIgPWmMGJVAtsGrjHIKasIQqOqbxrEaQVS0CgegLUZQJnL3Oa7wwz9goSg/exec',
   lists: (() => { const l = store.get('rec_cache', []); while (l.length < 5) l.push([]); return l; })(), loaded: false, busy: false, status: '', pending: store.get('rec_pending', []), online: false,
+  serverOld: false, get no3d() { return this.serverOld; }, // el servidor aún no es Code.gs v5: los récords se guardan y se envían cuando se actualice
   url() { return String(store.get('lb_url', '') || '').trim() || this.DEFAULT_URL; },
   hasServer() { const u = this.url(); return u.startsWith('https://') || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(u); },
   best(d) { const l = this.lists[d]; return l.length ? l[0].score : 0; },
   saveLocal() { store.set('rec_cache', this.lists); store.set('rec_pending', this.pending); },
+  mode(d) { return d === this.FREE3D ? '3d' : '2d'; },
   parse(o) {
-    const out = [[], [], [], [], []]; const rec = (o && (o.records || o)) || {};
-    this.KEYS.forEach((k, d) => { (rec[k] || []).slice(0, this.MAX).forEach(x => out[d].push({ name: String(x.nombre || '???'), score: x.puntos | 0, level: (x.nivel | 0) || 1, kills: x.derribos | 0, date: x.ts || 0 })); });
+    const out = [[], [], [], [], []], lib = (o && o.libre) || {};
+    [[this.FREE, '2d'], [this.FREE3D, '3d']].forEach(([d, k]) => { (lib[k] || []).slice(0, this.MAX).forEach(x => out[d].push({ name: String(x.nombre || '???'), score: x.puntos | 0, level: (x.nivel | 0) || 1, kills: x.derribos | 0, date: x.ts || 0 })); });
     return out;
   },
   async get(q) { const u = this.url() + (this.url().includes('?') ? '&' : '?') + q; const r = await fetch(u, { cache: 'no-store', redirect: 'follow' }); if (!r.ok) throw new Error('http ' + r.status); return r.json(); },
-  q(d, r) { return 'action=add&d=' + d + '&name=' + encodeURIComponent(r.name) + '&score=' + r.score + '&level=' + r.level + '&kills=' + r.kills + '&ts=' + r.date; },
+  q(d, r) { return 'action=addlibre&modo=' + this.mode(d) + '&name=' + encodeURIComponent(r.name) + '&score=' + r.score + '&level=' + r.level + '&kills=' + r.kills + '&ts=' + r.date; },
   async refresh() {
     if (!this.hasServer()) { this.loaded = true; this.online = false; this.status = ''; return; }
     if (this.busy) return; this.busy = true; this.status = 'Cargando clasificación…';
-    try { const o = await this.get('action=top'); this.lists = this.parse(o); this.no3d = !(o.records && o.records.libre3d); this.loaded = true; this.online = true; this.status = ''; this.saveLocal(); this.flush(); }
-    catch (e) { this.online = false; this.loaded = true; this.status = 'Sin conexión: mostrando récords de este dispositivo'; }
+    try {
+      const o = await this.get('action=libre'); this.loaded = true; this.online = true;
+      if (!o.libre) { this.serverOld = true; this.status = 'Actualiza el servidor (Code.gs)'; }
+      else { this.serverOld = false; this.lists = this.parse(o); this.status = ''; this.saveLocal(); this.flush(); }
+    } catch (e) { this.online = false; this.loaded = true; this.status = 'Sin conexión: mostrando récords de este dispositivo'; }
     this.busy = false;
   },
   insertLocal(d, r) {
@@ -452,40 +457,40 @@ const REC = {
   },
   async submit(d, r) {
     if (this.hasServer()) {
-      try { const o = await this.get(this.q(d, r)); if (!o.ok) throw new Error(o.error); this.lists = this.parse(o); this.saveLocal(); this.online = true; const rank = o.rank; return { ok: true, rank, msg: rank >= 0 ? F('✓ Clasificación online · puesto #{0}', rank + 1) : T('✓ Enviado (fuera del Top 10)') }; }
-      catch (e) { /* sin conexión: se guarda y se envía luego */ }
+      try { const o = await this.get(this.q(d, r)); if (!o.libre) { this.serverOld = true; throw new Error('servidor antiguo'); } if (!o.ok) throw new Error(o.error); this.serverOld = false; this.lists = this.parse(o); this.saveLocal(); this.online = true; const rank = o.rank; return { ok: true, rank, msg: rank >= 0 ? F('✓ Clasificación online · puesto #{0}', rank + 1) : T('✓ Enviado (fuera del Top 10)') }; }
+      catch (e) { /* sin conexión o servidor sin actualizar: se guarda y se envía luego */ }
     }
     const rank = this.insertLocal(d, r); this.pending.push({ d, r }); this.saveLocal();
     return { ok: false, rank, msg: this.hasServer() ? T('Sin conexión: se enviará más tarde') : F('Guardado en este dispositivo (puesto #{0})', rank + 1) };
   },
-  // ---- récords de AVENTURA (v3.0): Top 3 por nivel y modo, con tiempo y golpes ----
-  AV_KEYS: ['normal', 'experto', '3d'], no3d: false,
-  av: (() => { const c = store.get('av_cache', null); return c && c.normal ? Object.assign({ '3d': {} }, c) : { normal: {}, experto: {}, '3d': {} }; })(),
-  lastRank: -1,
-  levelsLoaded: false, levelsBusy: false, serverOld: false, lvPending: store.get('av_pending', []),
-  levelTop(m, n) { return (this.av[this.AV_KEYS[m]] || {})[n] || []; },
+  async flush() {
+    if (!this.hasServer() || !this.pending.length) return;
+    while (this.pending.length) { const it = this.pending[0]; try { const o = await this.get(this.q(it.d, it.r)); if (!o.libre) break; if (o.ok) this.lists = this.parse(o); this.pending.shift(); this.saveLocal(); } catch (e) { break; } }
+  },
+  // ---- AVENTURA: Top 3 de cada nivel; modo interno 0 = 2D, 2 = 3D ("2d" y "3d" en el servidor) ----
+  av: (() => { const c = store.get('av_cache', null); return c && c['2d'] ? c : { '2d': {}, '3d': {} }; })(),
+  lastRank: -1, levelsLoaded: false, levelsBusy: false, lvPending: store.get('av_pending', []),
+  amode(m) { return m === 2 ? '3d' : '2d'; },
+  levelTop(m, n) { return (this.av[this.amode(m)] || {})[n] || []; },
   levelRec(m, n) { return this.levelTop(m, n)[0]; },
-  setAv(o) { this.no3d = !o.aventura['3d']; this.av = { normal: {}, experto: {}, '3d': {}, ...o.aventura }; this.levelsLoaded = true; store.set('av_cache', this.av); },
+  isNew(o) { return !!(o && o.aventura && o.aventura['2d']); },
+  setAv(o) { this.av = { '2d': {}, '3d': {}, ...o.aventura }; this.levelsLoaded = true; store.set('av_cache', this.av); },
   async refreshLevels() {
     if (!this.hasServer() || this.levelsBusy) return; this.levelsBusy = true;
-    try { const o = await this.get('action=aventura'); if (!o.aventura) { this.serverOld = true; } else { this.serverOld = false; this.setAv(o); this.flushLevels(); } } catch (e) {}
+    try { const o = await this.get('action=aventura'); this.levelsLoaded = true; if (!this.isNew(o)) { this.serverOld = true; } else { this.serverOld = false; this.setAv(o); this.flushLevels(); } } catch (e) {}
     this.levelsBusy = false;
   },
-  lq(n, m, name, score, stars, time10, hits, ts) { return 'action=addaventura&n=' + n + '&m=' + m + '&name=' + encodeURIComponent(name) + '&score=' + score + '&stars=' + stars + '&time=' + time10 + '&hits=' + hits + '&ts=' + ts; },
+  lq(n, m, name, score, stars, time10, hits, ts) { return 'action=addnivel&modo=' + this.amode(m) + '&n=' + n + '&name=' + encodeURIComponent(name) + '&score=' + score + '&stars=' + stars + '&time=' + time10 + '&hits=' + hits + '&ts=' + ts; },
   async submitLevel(n, m, name, score, stars, time10, hits) {
     const ts = Date.now();
     if (this.hasServer()) {
-      try { const o = await this.get(this.lq(n, m, name, score, stars, time10, hits, ts)); if (!o.aventura) { this.serverOld = true; throw new Error('servidor antiguo'); } if (!o.ok) throw new Error(o.error); this.serverOld = false; this.setAv(o); this.lastRank = typeof o.rank === 'number' ? o.rank : (o.record ? 0 : -1); return { ok: true, record: !!o.record, rank: this.lastRank, best: this.levelRec(m, n) }; } catch (e) {}
+      try { const o = await this.get(this.lq(n, m, name, score, stars, time10, hits, ts)); if (!this.isNew(o)) { this.serverOld = true; throw new Error('servidor antiguo'); } if (!o.ok) throw new Error(o.error); this.serverOld = false; this.setAv(o); this.lastRank = typeof o.rank === 'number' ? o.rank : (o.record ? 0 : -1); return { ok: true, record: !!o.record, rank: this.lastRank, best: this.levelRec(m, n) }; } catch (e) {}
     }
     this.lvPending.push({ n, m, name, score, stars, time10, hits, ts }); store.set('av_pending', this.lvPending);
     return { ok: false, record: false, best: this.levelRec(m, n) };
   },
   async flushLevels() {
-    while (this.hasServer() && this.lvPending.length) { const it = this.lvPending[0]; try { const o = await this.get(this.lq(it.n, it.m || 0, it.name, it.score, it.stars, it.time10, it.hits, it.ts)); if (!o.aventura) break; if (!o.ok && !o.aventura['3d']) break; /* servidor sin 3D: se reintenta cuando se actualice */ this.setAv(o); this.lvPending.shift(); store.set('av_pending', this.lvPending); } catch (e) { break; } }
-  },
-  async flush() {
-    if (!this.hasServer() || !this.pending.length) return;
-    while (this.pending.length) { const it = this.pending[0]; try { const o = await this.get(this.q(it.d, it.r)); if (!o.ok) break; /* p. ej. servidor sin 3D: se reintenta más tarde */ if (o.records) this.lists = this.parse(o); this.pending.shift(); this.saveLocal(); } catch (e) { break; } }
+    while (this.hasServer() && this.lvPending.length) { const it = this.lvPending[0]; try { const o = await this.get(this.lq(it.n, it.m || 0, it.name, it.score, it.stars, it.time10, it.hits, it.ts)); if (!this.isNew(o)) break; if (o.ok) this.setAv(o); this.lvPending.shift(); store.set('av_pending', this.lvPending); } catch (e) { break; } }
   }
 };
 
@@ -646,7 +651,7 @@ function sendLevelRecord(n, pts, stars) {
   const go = async name => {
     endLvMsg = 'Comprobando récord del nivel…';
     const r = await REC.submitLevel(n, ad, name, pts, stars, t10, hits);
-    if (!r.ok) endLvMsg = REC.serverOld ? 'Servidor antiguo: actualiza Code.gs (v3.0)' : 'Sin conexión: el récord se enviará luego';
+    if (!r.ok) endLvMsg = REC.serverOld ? 'Actualiza el servidor (Code.gs)' : 'Sin conexión: el récord se enviará luego';
     else if (r.record) { endLvRecord = true; endLvMsg = T(prev ? (ad === M_EXPERT ? '¡NUEVO RÉCORD EXPERTO!' : '¡NUEVO RÉCORD DEL NIVEL!') : (ad === M_EXPERT ? '¡PRIMER RÉCORD EXPERTO!' : '¡PRIMER RÉCORD DEL NIVEL!')); Sfx.play(Sfx.COIN); explode(W / 2, H * .48, C_YELLOW, 40); }
     else if (r.rank > 0) { endLvMsg = F(ad === M_EXPERT ? '¡PODIO! {0}º del nivel (EXPERTO)' : '¡PODIO! {0}º del nivel', r.rank + 1); Sfx.play(Sfx.COIN); }
     else if (r.best) endLvMsg = F('Récord: {0} · {1} · {2}', fmtPts(r.best.puntos), r.best.nombre, fmtTime(r.best.tiempo || 0));
