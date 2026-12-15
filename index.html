@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.7';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.8';
 // nombre por defecto en el idioma actual (si el guardado es el genérico de otro idioma, se traduce)
 function defName(n) { n = (n || '').trim(); return (!n || n === 'JUGADOR' || n === 'PLAYER' || n === '玩家') ? T('JUGADOR') : n; }
 const cv = document.getElementById('c');
@@ -2326,7 +2326,7 @@ function close3d(keep) {
   if (garageFromPause) returnFromGarage();
   if (state === PLAYING || state === PAUSED) { shipType = shipTypeNow(); }
 }
-window.addEventListener('message', e => { if (e.data && e.data.h3d === 'close') close3d(!!e.data.keep); if (e.data && e.data.h3d === 'rec') sendRec3d(e.data); if (e.data && e.data.h3d === 'play3d' && (e.data.k === 'l3' || e.data.k === 'a3')) USE.add(e.data.k, Math.min(600, +e.data.s || 0)); if (e.data && e.data.h3d === 'srv') serverDialog2(); if (e.data && e.data.h3d === 'adminexit') { store.set('admin_ok', false); store.set('admin_key', ''); } });
+window.addEventListener('message', e => { if (e.data && e.data.h3d === 'close') close3d(!!e.data.keep); if (e.data && e.data.h3d === 'rec') sendRec3d(e.data); if (e.data && e.data.h3d === 'play3d' && (e.data.k === 'l3' || e.data.k === 'a3')) USE.add(e.data.k, Math.min(600, +e.data.s || 0)); if (e.data && e.data.h3d === 'srv') serverDialog2(); if (e.data && e.data.h3d === 'srvset') { REC.loaded = false; REC.refresh(); REC.refreshLevels(); USE.config(); } if (e.data && e.data.h3d === 'adminexit') { store.set('admin_ok', false); store.set('admin_key', ''); } });
 // récords del modo 3D: la capa 3D avisa al terminar y aquí se envían con el mismo nombre que en el 2D
 function sendRec3d(d) {
   const reply = m => { try { if (ov3d && ov3d.contentWindow.__h3dRecMsg) ov3d.contentWindow.__h3dRecMsg(T(m)); } catch (er) {} };
