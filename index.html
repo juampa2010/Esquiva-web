@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.8';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.9';
 // nombre por defecto en el idioma actual (si el guardado es el genérico de otro idioma, se traduce)
 function defName(n) { n = (n || '').trim(); return (!n || n === 'JUGADOR' || n === 'PLAYER' || n === '玩家') ? T('JUGADOR') : n; }
 const cv = document.getElementById('c');
@@ -2011,8 +2011,8 @@ const HELP_TEXT = [
     [H_DOT, 'RECURSOS: créditos (mejoras), núcleos (subir de nivel las naves), fragmentos (evolucionarlas), cristales (atajos), licencias de vuelo (naves nuevas) y cápsulas (premios al azar). Todo se gana jugando.']]],
   ['TALLER', C_SILVER, [
     [H_DOT, 'NAVES: el TALLER se ve en 3D. Hay 5 naves (Vanguardia, Phantom X-7, Centella, Égida y Leviatán); cada una tiene su nivel (hasta 50), estrellas y estadísticas de ataque, escudo, velocidad y casco. Su aspecto evoluciona en los niveles 11, 21 y 36. Se desbloquean con rango y licencias de vuelo.'],
-    [H_DOT, 'PIEZAS, MEJORAS, PINTURA, CÁPSULAS y TIENDA: cambia morro, alas, motores y cañones, compra mejoras de armas y defensa con créditos, pinta la nave gratis, abre cápsulas espaciales y cambia cristales por recursos. Todo sirve en 2D y en 3D.']]],
-    [H_DOT, 'PINTURA y ESTELA: gratis y propias de cada nave. Las piezas compradas sirven para todas, pero cada nave lleva montadas las suyas. Las MEJORAS son comunes a todas las naves.'],
+    [H_DOT, 'PIEZAS, MEJORAS, PINTURA, CÁPSULAS y TIENDA: cambia morro, alas, motores y cañones, compra mejoras de armas y defensa con créditos, pinta la nave gratis, abre cápsulas espaciales y cambia cristales por recursos. Todo sirve en 2D y en 3D.'],
+    [H_DOT, 'PINTURA y ESTELA: gratis y propias de cada nave. Las piezas compradas sirven para todas, pero cada nave lleva montadas las suyas. Las MEJORAS son comunes a todas las naves.']]],
   ['CRISTALES Y PASE GALÁCTICO', C_CYAN, [
     [H_DOT, 'Cristales cósmicos: la moneda escasa. Se ganan en artefactos épicos o mejores, cada 5 rangos y, próximamente, en paquetes de la TIENDA.'],
     [H_DOT, 'Sirven para llenar las cargas al momento (5), comprar recursos en la TIENDA y desbloquear sectores del modo 3D (150 cada uno).'],
@@ -2203,7 +2203,7 @@ let helpOpen = new Set(), helpQ = '', helpHits = [];
 const normTxt = v => String(v).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function helpGroups() {
   const g = [];
-  HELP_TEXT.forEach(sec => { if (sec[0].startsWith('◆')) g.push({ title: sec[0], col: sec[1], intro: sec[2], secs: [] }); else { if (!g.length) g.push({ title: '', col: sec[1], intro: [], secs: [] }); g[g.length - 1].secs.push(sec); } });
+  HELP_TEXT.forEach(sec => { if (typeof sec[0] !== 'string' || !Array.isArray(sec[2])) return; if (sec[0].startsWith('◆')) g.push({ title: sec[0], col: sec[1], intro: sec[2], secs: [] }); else { if (!g.length) g.push({ title: '', col: sec[1], intro: [], secs: [] }); g[g.length - 1].secs.push(sec); } });
   return g;
 }
 function helpSearchBox() { return { y: U * 19.5, x0: U * 6, x1: W - U * 6, h: U * 4 }; }
