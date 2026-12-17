@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.50';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.51';
 // nombre por defecto en el idioma actual (si el guardado es el genérico de otro idioma, se traduce)
 function defName(n) { n = (n || '').trim(); return (!n || n === 'JUGADOR' || n === 'PLAYER' || n === '玩家') ? T('JUGADOR') : n; }
 const cv = document.getElementById('c');
@@ -1950,10 +1950,19 @@ function drawChevron(x, y, s, col) {
   const t = s * .46; polyPath([x - s, y + s * .3, x, y - s * .5, x + s, y + s * .3, x + s, y + s * .3 + t, x, y - s * .5 + t, x - s, y + s * .3 + t]);
   fillC(col); ctx.fill(); if ((col >>> 24) > 0x99) { strokeC(0xAA5A3A00, Math.max(1, s * .1)); ctx.lineJoin = 'round'; ctx.stroke(); }
 }
-/** n de 3 galones: en vertical (insignia, uno encima de otro) o en fila. */
+/** Insignia de piloto: alas doradas con un escudo en el centro y n de 3 galones encendidos dentro (2.9.51). */
 function drawGalones(cx, cy, s, n, vertical, off) {
-  for (let k = 0; k < 3; k++) { const on = k < n, col = on ? C_GALON : (off == null ? 0x44FFFFFF : off);
-    if (vertical) drawChevron(cx, cy + (1 - k) * s * .78, s, col); else drawChevron(cx + (k - 1) * s * 2.25, cy, s, col); }
+  const lit = n > 0, gold = lit ? 0xFFFFC83A : 0xFF6A6F80, hi = lit ? 0xFFFFF0B0 : 0xFF8A8F9C, dark = lit ? 0xFF6B4300 : 0xFF2A2E38;
+  ctx.save(); ctx.lineCap = 'round';
+  for (const sg of [-1, 1]) for (let i = 0; i < 4; i++) { // plumas: de arriba (larga) a abajo (corta), curvadas hacia arriba
+    const x0 = cx + sg * s * .42, y0 = cy - s * .32 + i * s * .26, x1 = cx + sg * (s * 2.25 - i * s * .38), y1 = cy - s * .62 + i * s * .2;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, y0 - s * .18, x1, y1);
+    strokeC(dark, s * .3 - i * s * .03); ctx.stroke(); strokeC(i === 0 ? hi : gold, s * .2 - i * s * .025); ctx.stroke(); }
+  const w = s * .5, h = s * .62; // escudo
+  polyPath([cx - w, cy - h, cx + w, cy - h, cx + w, cy + h * .25, cx, cy + h, cx - w, cy + h * .25]);
+  fillC(0xFF0E1530); ctx.fill(); strokeC(gold, Math.max(1, s * .12)); ctx.lineJoin = 'round'; ctx.stroke();
+  for (let k = 0; k < 3; k++) drawChevron(cx, cy + h * .38 - k * h * .42, s * .3, k < n ? 0xFFFFC83A : 0x55FFFFFF);
+  ctx.restore();
 }
 function drawStarIcon(x, y, r, col) { starPath(x, y, r); fillC(col); ctx.fill(); }
 function drawBolt(x, y, s, col) {
@@ -2760,9 +2769,9 @@ function drawStatusBar(cy) {
   // créditos (izquierda) y estrellas (derecha), metidos hacia dentro y con un texto que dice qué son
   const ry = cy + U * 14.5;
   [[0, fmtPts(prog.scrap * 10), 'Créditos para el Taller', .2], [1, String(P.totalStars()), 'Galones 2D', .57], [1, String(info3d().stars), 'Galones 3D', .82]].forEach(([k, v, lb, fx]) => {
-    const cx = W * fx; font(U * 3.6); const tw = ctx.measureText(v).width, gx = cx - (tw + U * 5) / 2;
-    if (k) drawGalones(gx + U * 2, ry - U * 1.2, U * 1.5, 3, true); else drawCoin(gx + U * 2, ry - U * 1.1, U * 2);
-    text(v, gx + U * 5, ry, U * 3.6, C_YELLOW, 'left'); text(lb, cx, ry + U * 4.4, U * 2.3, 0x99FFFFFF);
+    const cx = W * fx; font(U * 3.6); const tw = ctx.measureText(v).width, gx = cx - (tw + U * 5) / 2 - (k ? U * 1.5 : 0);
+    if (k) drawGalones(gx + U * 1.2, ry - U * 1.2, U * 1.15, 3); else drawCoin(gx + U * 2, ry - U * 1.1, U * 2);
+    text(v, gx + U * (k ? 4.6 : 5), ry, U * 3.6, C_YELLOW, 'left'); text(lb, cx, ry + U * 4.4, U * 2.3, 0x99FFFFFF);
   });
 }
 function openChestUi() { const g = P.openChest(); if (g > 0) { toast = F('Cofre diario: +{0} chatarra y +1 carga (día {1})', g, prog.chestStreak); toastT = 3.5; Sfx.play(Sfx.LEVEL); explode(W - U * 9, U * 9, C_YELLOW, 40); } }
@@ -2844,7 +2853,7 @@ function drawAdvRecords(top) {
         text(r.nombre, U * 14, ry, U * 3.5, mine ? C_GREEN : medal[i], 'left');
         text(fmtPts(r.puntos), W - U * 7, ry, U * 3.5, mine ? C_GREEN : C_WHITE, 'right');
         // segunda línea: estrellas, tiempo y golpes
-        drawGalones(U * 18, ry + U * 2.4, U * 1.1, r.estrellas | 0, false);
+        drawGalones(U * 19, ry + U * 2.4, U * 1.5, r.estrellas | 0);
         if (r.rango) text('★ ' + rankLabel(r.rango), W - U * 7, ry + U * 3.4, U * 2.4, withAlpha(rankCol(r.rango), .9), 'right');
         const g = r.golpes || 0; text(F(g === 1 ? '⏱ {0} · {1} golpe' : '⏱ {0} · {1} golpes', fmtTime(r.tiempo || 0), g), U * 24, ry + U * 3.4, U * 2.5, 0xAAFFFFFF, 'left');
       });
@@ -2981,7 +2990,7 @@ function drawMap() {
     if (isCur) glowCircle(x, y, r + U * (1.5 + Math.sin(clock * 5)), wc, U * .5, 1);
     circle(x, y, r, 0xFF101526); circle(x, y, r, withAlpha(bossN ? C_RED : wc, .25)); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); strokeC(bossN ? C_RED : wc, U * .6); ctx.stroke();
     glowText(bossN ? 'J' + (w + 1) : String(n), x, y + U * 1.5, U * (bossN ? 4.5 : 4), C_WHITE, 1);
-    const st = P.starsOf(n, aDiff); drawGalones(x, y + r + U * 2.4, U * 1.3, st, false, 0x55FFFFFF);
+    const st = P.starsOf(n, aDiff); drawGalones(x, y + r + U * 3, U * 1.9, st);
     drawLevelBadge(levelDef(n).obj, x + r * .85, y - r * .85, U * 1.3);
     { const lr = REC.levelRec(aDiff, n); if (lr && myName() && lr.nombre === myName()) drawCrown(x, y - r - U * 2.6, U * 2); }
     if (isCur) drawShip(x - r - U * 6, y + Math.sin(clock * 3) * U, pr * .8, 20);
@@ -3041,7 +3050,7 @@ function drawLevelEnd() {
   glowText(title, W / 2, H * .16, U * (title.length > 14 ? 7 : 9), endWin ? C_YELLOW : endCasi ? C_ORANGE : C_RED, a);
   let y = H * .3;
   if (endWin) {
-    if (!rech) for (let k = 0; k < 3; k++) { const at = .5 + k * .45, on = k < endStars && endT >= at; let sc = on ? Math.min(1.25, .6 + (endT - at) * 3) : 1; if (on && endT - at > .2) sc = 1; drawChevron(W / 2, y + U * 2 + (1 - k) * U * 5.6, U * 7 * sc, on ? C_GALON : 0x33FFFFFF); } // galones apilados, se encienden de abajo arriba
+    if (!rech) { let nOn = 0; for (let k = 0; k < endStars; k++) if (endT >= .5 + k * .45) nOn = k + 1; const pop = nOn ? Math.max(0, 1 - (endT - .5 - (nOn - 1) * .45) * 4) : 0; drawGalones(W / 2, y + U * 3, U * 9 * (1 + pop * .12), nOn); } // insignia de piloto: los galones se encienden uno a uno
     else drawBolt(W / 2, y, U * 7, C_YELLOW);
     y += U * 17; text(F(hitsTaken === 1 ? '⏱ {0}  ·  {1} golpe  ·  {2} derribos' : '⏱ {0}  ·  {1} golpes  ·  {2} derribos', fmtTime(endTime), hitsTaken, kills), W / 2, y, U * 3.2, withAlpha(0xCCFFFFFF, a)); y += U * 5.5;
     if (!rech && (endSpeedBonus > 0 || endCleanBonus > 0)) { let bl = F('{0} pts', fmtPts(endBase)); if (endSpeedBonus > 0) bl += F('  + {0} rapidez', fmtPts(endSpeedBonus)); if (endCleanBonus > 0) bl += F('  + {0} intacto', fmtPts(endCleanBonus)); text(bl, W / 2, y, U * 3, withAlpha(0xAAFFFFFF, a)); y += U * 6; }
