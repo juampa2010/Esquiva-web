@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.42';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.43';
 // nombre por defecto en el idioma actual (si el guardado es el genérico de otro idioma, se traduce)
 function defName(n) { n = (n || '').trim(); return (!n || n === 'JUGADOR' || n === 'PLAYER' || n === '玩家') ? T('JUGADOR') : n; }
 const cv = document.getElementById('c');
@@ -2610,7 +2610,7 @@ function drawModeTile(k, x, y, w, h) {
   if (!adv) glowText('∞', ix, iy + U * 2, U * 6.5, col, 1);
   else { strokeC(col, U * .5); ctx.beginPath(); ctx.moveTo(ix - U * 1.8, iy + U * 3); ctx.lineTo(ix - U * 1.8, iy - U * 3); ctx.stroke(); polyPath([ix - U * 1.6, iy - U * 3, ix + U * 2.6, iy - U * 1.6, ix - U * 1.6, iy - U * .2]); fillC(col); ctx.fill(); }
   // etiqueta 2D / 3D
-  font(U * 2.4); const bt = d3 ? '3D' : '2D', bw = ctx.measureText(bt).width + U * 2.4; rrPath(l + w - bw - U * 2, t + U * 2, l + w - U * 2, t + U * 5.6, U * 1.8); fillC(withAlpha(col, .9)); ctx.fill(); text(bt, l + w - U * 2 - bw / 2, t + U * 4.7, U * 2.4, 0xFF05081A);
+  font(U * 4.2); const bt = d3 ? '3D' : '2D', bw = ctx.measureText(bt).width + U * 3; rrPath(l + w - bw - U * 2, t + U * 2, l + w - U * 2, t + U * 7.6, U * 2.6); fillC(withAlpha(col, .95)); ctx.fill(); text(bt, l + w - U * 2 - bw / 2, t + U * 6.3, U * 4.2, 0xFF05081A); // 2.9.43: más grande
   const sub = tileSub(k); glowText(adv ? 'AVENTURA' : 'LIBRE', l + U * 3, t + h - U * 10.2, U * 4, col, 1, 'left');
   text(sub[0], l + U * 3, t + h - U * 6, U * 2.3, 0xEEFFFFFF, 'left'); text(sub[1], l + U * 3, t + h - U * 2.7, U * 2.1, withAlpha(col, .95), 'left');
 }
