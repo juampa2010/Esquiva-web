@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.65';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.66';
 // nombre por defecto en el idioma actual (si el guardado es el genérico de otro idioma, se traduce)
 function defName(n) { n = (n || '').trim(); return (!n || n === 'JUGADOR' || n === 'PLAYER' || n === '玩家') ? T('JUGADOR') : n; }
 const cv = document.getElementById('c');
@@ -3223,15 +3223,17 @@ function drawLevelCard(n) {
   if (false) { const mcol = aDiff === 0 ? C_YELLOW : C_RED; font(U * 2.6); const pw = ctx.measureText(MODE_NAMES[aDiff]).width + U * 4; rrPath(cr[2] - U * 3 - pw, cr[1] + U * 2.5, cr[2] - U * 3, cr[1] + U * 7, U * 2.2); fillC(withAlpha(mcol, .25)); ctx.fill(); text(MODE_NAMES[aDiff], cr[2] - U * 3 - pw / 2, cr[1] + U * 5.7, U * 2.6, mcol); }
   const st = P.starsOf(n, aDiff), gt = galonesText(st); font(U * 3.2); const gw = U * 15 + ctx.measureText(gt).width, gx0 = W / 2 - gw / 2; // insignia y «N galones» a su derecha
   drawGalones(gx0 + U * 7.2, y + U * 14, U * 3.2, st); text(gt, gx0 + U * 15, y + U * 15.2, U * 3.2, st ? C_GALON : 0xFF8A8F9C, 'left');
-  text(goal(d), W / 2, y + U * 25, U * 3.8, C_WHITE);
+  const cmw = cr[2] - cr[0] - U * 6, fitW = (s0, sz, mw) => { font(sz); const tw = ctx.measureText(T(s0)).width; return tw > mw ? sz * mw / tw : sz; }; // 2.9.66: todo el texto dentro de la tarjeta
+  text(goal(d), W / 2, y + U * 25, fitW(goal(d), U * 3.8, cmw), C_WHITE);
   if (d.noGun) { const nt = d.obj === OBJ_MAZE ? 'Sin armas · cada choque con la pared: -1 escudo' : 'Sin armas: solo esquivar'; font(U * 3.3); const nw = ctx.measureText(T(nt)).width, nfs = U * 3.3 * Math.min(1, (cr[2] - cr[0] - U * 12) / nw); font(nfs); drawNoGun(W / 2 - ctx.measureText(T(nt)).width / 2 - U * 4, y + U * 30, U * 1.6); text(nt, W / 2, y + U * 31, nfs, C_ORANGE); }
-  else text(d.obj === OBJ_MAZE && d.bugs ? '¡Arañas que disparan! · choque con la pared: -1 escudo' : d.obj === OBJ_SQUAD ? 'Cazas blindados en formación que bajan en picado' : d.obj === OBJ_BOSS ? F('Titán Galáctico del mundo {0}', d.world + 1) : d.obj === OBJ_RESCUE ? 'Los disparos enemigos las rompen: 3 rotas y fallas' : d.obj === OBJ_ESCORT ? 'Que no destruyan al carguero aliado' : d.obj === OBJ_CHASE ? 'Suelta minas al huir · si se acaba el tiempo, escapa' : d.obj === OBJ_MOTHER ? F('{0} torretas protegen el núcleo', d.turrets) : d.obj === OBJ_HOLE ? 'Su gravedad te atrae · no toques el centro' : d.obj === OBJ_NEBULA ? 'Solo verás lo que tengas cerca' : d.obj === OBJ_FUEL ? 'La energía se gasta sola · recoge celdas verdes' : d.hits === 1 ? (prog.up[U_EXTRA] > 0 ? F('Un golpe y fuera · tus {0} escudos extra paran golpes', prog.up[U_EXTRA]) : 'Un solo golpe y fuera') : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : F('{0} escudos · galones = escudos que conserves', d.hits + prog.up[U_EXTRA]), W / 2, y + U * 31, U * 2.8, 0xAAFFFFFF);
+  else { const ex = (d.obj === OBJ_MAZE && d.bugs ? '¡Arañas que disparan! · choque con la pared: -1 escudo' : d.obj === OBJ_SQUAD ? 'Cazas blindados en formación que bajan en picado' : d.obj === OBJ_BOSS ? F('Titán Galáctico del mundo {0}', d.world + 1) : d.obj === OBJ_RESCUE ? 'Los disparos enemigos las rompen: 3 rotas y fallas' : d.obj === OBJ_ESCORT ? 'Que no destruyan al carguero aliado' : d.obj === OBJ_CHASE ? 'Suelta minas al huir · si se acaba el tiempo, escapa' : d.obj === OBJ_MOTHER ? F('{0} torretas protegen el núcleo', d.turrets) : d.obj === OBJ_HOLE ? 'Su gravedad te atrae · no toques el centro' : d.obj === OBJ_NEBULA ? 'Solo verás lo que tengas cerca' : d.obj === OBJ_FUEL ? 'La energía se gasta sola · recoge celdas verdes' : d.hits === 1 ? (prog.up[U_EXTRA] > 0 ? F('Un golpe y fuera · tus {0} escudos extra paran golpes', prog.up[U_EXTRA]) : 'Un solo golpe y fuera') : d.obj === OBJ_PORTAL ? 'Pasa por el centro de los anillos' : F('{0} escudos · galones = escudos que conserves', d.hits + prog.up[U_EXTRA])); text(ex, W / 2, y + U * 31, fitW(ex, U * 2.8, cmw), 0xAAFFFFFF); }
   { const xm = aDiff === M_EXPERT ? 1.5 : 1, timed = d.timeLimit > 0 || d.obj === OBJ_BOSS;
-    text(st === 0 ? F(timed ? 'Primera vez: +{0} a +{1} créditos · ¡bonus por rapidez!' : 'Primera vez: +{0} a +{1} créditos · bonus si no te dan', Math.round(firstWinScrap(n, 1) * xm) * 10, 10 * Math.round(firstWinScrap(n, 3) * xm))
-      : timed ? 'Termina antes para sumar bonus de rapidez' : 'Sin golpes: bonus de puntos', W / 2, y + U * 36, U * 2.8, 0xAAFFFFFF); }
+    const fw = (st === 0 ? F(timed ? 'Primera vez: +{0} a +{1} créditos · ¡bonus por rapidez!' : 'Primera vez: +{0} a +{1} créditos · bonus si no te dan', Math.round(firstWinScrap(n, 1) * xm) * 10, 10 * Math.round(firstWinScrap(n, 3) * xm))
+      : timed ? 'Termina antes para sumar bonus de rapidez' : 'Sin golpes: bonus de puntos'); text(fw, W / 2, y + U * 36, fitW(fw, U * 2.8, cmw), 0xAAFFFFFF); }
   { const lr = REC.levelRec(aDiff, n), rl = lr ? F('Récord: {0} · {1} · {2}', fmtPts(lr.puntos), lr.nombre, fmtTime(lr.tiempo || 0)) : REC.serverOld ? 'Récord: actualiza el servidor (Code.gs)' : REC.levelsLoaded ? 'Récord: nadie todavía, ¡sé el primero!' : REC.hasServer() ? 'Récord: cargando…' : '', mine = lr && lr.nombre === myName();
-    if (mine) { font(U * 3.3); drawCrown(W / 2 - ctx.measureText(rl).width / 2 - U * 3.5, y + U * 40.3, U * 1.6); }
-    text(rl, W / 2, y + U * 41.5, U * 3.3, mine ? C_YELLOW : 0xDDFFFFFF); }
+    const rs = fitW(rl, U * 3.3, cmw - (mine ? U * 8 : 0));
+    if (mine) { font(rs); drawCrown(W / 2 - ctx.measureText(T(rl)).width / 2 - U * 3.5, y + U * 40.3, U * 1.6); }
+    text(rl, W / 2, y + U * 41.5, rs, mine ? C_YELLOW : 0xDDFFFFFF); }
   const by = cr[3] - U * 28;
   if (P.canPlay()) {
     drawButton('JUGAR', W / 2, by, wc, .75 + .25 * Math.sin(clock * 5));
