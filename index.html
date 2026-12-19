@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.66';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.67';
 // nombre por defecto en el idioma actual (si el guardado es el genérico de otro idioma, se traduce)
 function defName(n) { n = (n || '').trim(); return (!n || n === 'JUGADOR' || n === 'PLAYER' || n === '玩家') ? T('JUGADOR') : n; }
 const cv = document.getElementById('c');
@@ -2280,7 +2280,7 @@ const HELP_TEXT = [
 function openHelp() { helpTitan = Math.floor(Math.random() * TITAN_IMG.length); helpScroll = 0; objs = []; pickups = []; bullets = []; ebullets = []; state = HELP; }
 let premiumFirst = false;
 function leavePremium() { if (premiumFirst) { premiumFirst = false; leaveSplash(); } else goMenu(); }
-function leaveSplash() { if (store.get('lang', null) === null) { langFromSplash = true; state = LANGSEL; return; } if (false) { store.set('premium_seen', true); premiumFirst = true; state = PREMIUM; return; } if (!store.get('help_seen', false)) { store.set('help_seen', true); openHelp(); } else state = MENU; }
+function leaveSplash() { if (store.get('lang', null) === null) { langFromSplash = true; state = LANGSEL; return; } if (false) { store.set('premium_seen', true); premiumFirst = true; state = PREMIUM; return; } store.set('help_seen', true); state = MENU; } // 2.9.67: la primera vez se entra al menú principal (DETALLES DEL JUEGO sigue en el menú ☰)
 // Titán 3D girando al final de DETALLES DEL JUEGO (uno al azar cada vez); imágenes generadas desde el modelo 3D: 24 vistas en 6 × 4
 const TITAN_NAMES = ['Titán de tentáculos', 'Titán arácnido', 'Serpiente colosal', 'Medusa estelar', 'Ojo colosal'];
 const TITAN_IMG = TITAN_NAMES.map((_, v) => { const im = new Image(); im.src = 'titanes/titan' + v + '.webp'; return im; });
