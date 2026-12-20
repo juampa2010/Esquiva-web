@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.69';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.70';
 // nombre por defecto en el idioma actual (si el guardado es el genérico de otro idioma, se traduce)
 function defName(n) { n = (n || '').trim(); return (!n || n === 'JUGADOR' || n === 'PLAYER' || n === '玩家') ? T('JUGADOR') : n; }
 const cv = document.getElementById('c');
@@ -763,7 +763,7 @@ function updateGame(dt, edt) {
   }
   invul = Math.max(0, invul - dt); updateUpgrades(dt); shieldT = Math.max(0, shieldT - dt); slowT = Math.max(0, slowT - dt); gunT = Math.max(0, gunT - dt);
   bannerT = Math.max(0, bannerT - dt); comboT -= dt; if (comboT <= 0) combo = 0;
-  const target = Math.max(-25, Math.min(25, pvx * 1.5 / U)); tilt += (target - tilt) * Math.min(1, dt * 12); pvx = 0;
+  const target = Math.max(-25, Math.min(25, pvx / Math.max(dt, .008) / (U * 35) * 25)); /* 2.9.70: según la velocidad del dedo (unidades por segundo), no por fotograma */ tilt += (target - tilt) * Math.min(1, dt * (Math.abs(target) > Math.abs(tilt) ? 4 : 2.5)); pvx = 0; // 2.9.70: se inclina y se endereza más despacio, para que se vea
   const speed = Math.min(H * .95, H * (.30 + (level - 1) * .05)) * cSpeed;
   const maze = mode !== MODE_FREE && def && def.obj === OBJ_MAZE;
   if (maze) mazeDist += mazeSpeed * edt;
@@ -1809,14 +1809,15 @@ window.addEventListener('message', e => { if (e.data && e.data.h3d === 'baked') 
 window.addEventListener('storage', e => { if (e.key === 'esq_ship2d') loadShip2d(); });
 function drawShip2d(x, y, r, rotDeg) {
   const m = ship2d.meta, img = ship2d.img, cell = img.naturalHeight, n = m.n;
-  const bank = Math.max(-1, Math.min(1, rotDeg / 14)), f = Math.round((bank + 1) / 2 * (n - 1)), S = r * 2.3; // 2.9.69: llega antes al alabeo máximo
+  const bank = Math.max(-1, Math.min(1, rotDeg / 18)), fp = (bank + 1) / 2 * (n - 1), f0 = Math.floor(fp), f1 = Math.min(n - 1, f0 + 1), fk = fp - f0, f = Math.round(fp), S = r * 2.3; // 2.9.70: fundido entre dos fotos para un giro suave
   ctx.save(); ctx.translate(x, y); ctx.rotate(rotDeg * .5 * Math.PI / 180); // un giro pequeño, el resto lo da el alabeo de la foto
   for (const [ex, ey, es] of m.eng[f] || []) { // llamas de los motores, con los colores de la estela
     const w = Math.max(r * .16, es * S * .55), fl = r * (.7 + rnd() * .6), bx = ex * S, by = ey * S;
     polyPath([bx - w, by, bx, by + fl, bx + w, by]); fillC(trailColor(0)); ctx.fill();
     polyPath([bx - w * .5, by, bx, by + fl * .6, bx + w * .5, by]); fillC(trailColor(1)); ctx.fill();
   }
-  ctx.drawImage(img, f * cell, 0, cell, cell, -S, -S, S * 2, S * 2);
+  ctx.drawImage(img, f0 * cell, 0, cell, cell, -S, -S, S * 2, S * 2);
+  if (fk > .05 && f1 !== f0) { ctx.globalAlpha = fk; ctx.drawImage(img, f1 * cell, 0, cell, cell, -S, -S, S * 2, S * 2); ctx.globalAlpha = 1; }
   ctx.restore();
 }
 function drawShip(x, y, r, rotDeg, type) {
@@ -3544,7 +3545,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 growLevels();
-window.__dbg = { setUp: (i, v) => { prog.up[i] = v; }, artPop: () => openArtPop(), artStart: r => { window.__artForce = r; artStart(); }, artTap: (x, y) => artPopTap(x, y), artGive: n => { prog.artPend = (prog.artPend | 0) + n; P.save(); }, setStars: (n, v) => { prog.stars[n] = v; }, mapInfo: n => { mapInfo = n; }, openAlpha, alphaOn: v => { USE.alpha = v; }, alphaState: () => ({ alphaStep, alphaCat, alphaNota, alphaTxt, alphaCtx, lvVote }), openRating, logoTap, use: () => USE, openMap, startLevel, startGame, levelWin, levelFail, gameOver, openRecords, openHelp, goMenu, setState: v => { state = v; }, setMapInfo: v => { mapInfo = v; }, setRecMode: v => { recMode = v; }, setHamb: v => { hambOpen = v; }, setMenu2d: v => { menu2d = v; }, setMenu3d: v => { menu3d = v; }, setRec3d: v => { rec3d = v; }, setT: v => { endT = v; overT = v; }, boss: () => boss, killBoss: () => { if (boss) kill(boss); }, st: () => [state, !!tdx, bossDefeated, shocks.length] }; // ayuda para pruebas
+window.__dbg = { tilt: () => tilt, setUp: (i, v) => { prog.up[i] = v; }, artPop: () => openArtPop(), artStart: r => { window.__artForce = r; artStart(); }, artTap: (x, y) => artPopTap(x, y), artGive: n => { prog.artPend = (prog.artPend | 0) + n; P.save(); }, setStars: (n, v) => { prog.stars[n] = v; }, mapInfo: n => { mapInfo = n; }, openAlpha, alphaOn: v => { USE.alpha = v; }, alphaState: () => ({ alphaStep, alphaCat, alphaNota, alphaTxt, alphaCtx, lvVote }), openRating, logoTap, use: () => USE, openMap, startLevel, startGame, levelWin, levelFail, gameOver, openRecords, openHelp, goMenu, setState: v => { state = v; }, setMapInfo: v => { mapInfo = v; }, setRecMode: v => { recMode = v; }, setHamb: v => { hambOpen = v; }, setMenu2d: v => { menu2d = v; }, setMenu3d: v => { menu3d = v; }, setRec3d: v => { rec3d = v; }, setT: v => { endT = v; overT = v; }, boss: () => boss, killBoss: () => { if (boss) kill(boss); }, st: () => [state, !!tdx, bossDefeated, shocks.length] }; // ayuda para pruebas
 window.__w = () => ({ U, W, H, LEVELS, ov3d: !!ov3d, music: [Music.on, !!Music.src, Music.cur, Music.want], ov3dMode, menu: menuLayout().map(m => [m.id, Math.round(m.y)]), xp: prog.xp, art: artifactsReady() }); // ayuda para pruebas
 if (garageFrom3d) { state = MENU; open3d('hangar'); } // viene del modo 3D
 resize();
