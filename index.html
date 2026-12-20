@@ -51,7 +51,7 @@ body{display:flex;justify-content:center;align-items:stretch;padding:env(safe-ar
 //  Port de la app Android v2.0: modo libre, aventura, núcleos, taller,
 //  enemigos con foto, récords (clasificación online o, sin conexión, locales).
 // =====================================================================
-const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.70';
+const COPYRIGHT = '© Juampa 2026', APP_VERSION = '2.9.71';
 // nombre por defecto en el idioma actual (si el guardado es el genérico de otro idioma, se traduce)
 function defName(n) { n = (n || '').trim(); return (!n || n === 'JUGADOR' || n === 'PLAYER' || n === '玩家') ? T('JUGADOR') : n; }
 const cv = document.getElementById('c');
@@ -1809,7 +1809,7 @@ window.addEventListener('message', e => { if (e.data && e.data.h3d === 'baked') 
 window.addEventListener('storage', e => { if (e.key === 'esq_ship2d') loadShip2d(); });
 function drawShip2d(x, y, r, rotDeg) {
   const m = ship2d.meta, img = ship2d.img, cell = img.naturalHeight, n = m.n;
-  const bank = Math.max(-1, Math.min(1, rotDeg / 18)), fp = (bank + 1) / 2 * (n - 1), f0 = Math.floor(fp), f1 = Math.min(n - 1, f0 + 1), fk = fp - f0, f = Math.round(fp), S = r * 2.3; // 2.9.70: fundido entre dos fotos para un giro suave
+  const bank = Math.max(-1, Math.min(1, -rotDeg / 18)), /* 2.9.71: sentido corregido */ fp = (bank + 1) / 2 * (n - 1), f0 = Math.floor(fp), f1 = Math.min(n - 1, f0 + 1), fk = fp - f0, f = Math.round(fp), S = r * 2.3; // 2.9.70: fundido entre dos fotos para un giro suave
   ctx.save(); ctx.translate(x, y); ctx.rotate(rotDeg * .5 * Math.PI / 180); // un giro pequeño, el resto lo da el alabeo de la foto
   for (const [ex, ey, es] of m.eng[f] || []) { // llamas de los motores, con los colores de la estela
     const w = Math.max(r * .16, es * S * .55), fl = r * (.7 + rnd() * .6), bx = ex * S, by = ey * S;
